@@ -1,0 +1,74 @@
+# HelioField methods and input contract
+
+## Observation and split
+
+The event is a prominence eruption on 7 March 2023. Each camera contributes one event frame and a pre-event reference at 304 Å. Times below are UTC exposure midpoints at each spacecraft. The maximum separation after light-travel correction to 1 AU is 22.163 s for the three event frames. A static reconstruction ignores motion during this interval.
+
+| Instrument | Background | Event | Valid detector rays |
+| --- | --- | --- | ---: |
+| SDO / AIA | 19:45:18.580 | 20:25:42.597 | 35,239 |
+| STEREO-A / SECCHI EUVI | 19:45:47.007 | 20:25:47.008 | 52,520 |
+| Solar Orbiter / EUI FSI | 19:45:25.236 | 20:22:55.240 | 60,221 |
+
+The pipeline starts **after** pointing correction, exposure calibration, spatial resolution matching, background preparation and instrument-specific pixel-to-ray conversion. Use the [SDO archive](https://sdo.gsfc.nasa.gov/data/), [STEREO Science Center](https://stereo-ssc.nascom.nasa.gov/) and [EUI release 7.0](https://www.sidc.be/EUI/data/latest_release_notes.html) for mission products. The prepared masks and calibration products for this experiment are private. Downloading the original images alone will not reconstruct the exact inputs.
+
+- **Pair** uses AIA and EUI. Construct its support and intensity scale from those two cameras. Exclude EUVI from the split, sampler, gain estimation and checkpoint choice. Its pose is needed only to evaluate the final projection. The model has 92,801 trainable parameters.
+- **Triple** uses all three cameras. AIA has unit gain. Two learnable log gains account for relative brightness, bringing the trainable count to 92,803. This model cannot serve as a blind EUVI test.
+- The within-view validation split is a staggered pattern of 4 × 4 detector blocks. For camera index (v = 0, 1, 2) in AIA, EUVI, EUI order, form the sum of integer block coordinates. For the pair add (3v) and take the remainder modulo 10. For the triple add (2v) and take the remainder modulo 5. Remainder zero denotes validation. These blocks share event geometry and are used for model selection.
+
+## Representation and rendering
+
+Each input ray is clipped to the observation shell and the first intersection with the opaque photosphere. For this event, the support uses a voxel width of 0.005078125 solar radii, a three-pixel tolerance around projected target masks, and agreement in at least two visible cameras. The pair uses 49,331 active voxels and the triple uses 98,709.
+
+The field normalizes HCI coordinates around the active bounding box, using 0.55 times its longest span for all three axes. Six dyadic sine/cosine bands yield 39 features including the normalized coordinates. A six-layer, width-128 ReLU MLP receives a skip connection at layer four. Softplus keeps the emission non-negative.
+
+For each ray, sort its grid-plane crossings and test interval midpoints for membership. Integrate over the span from the first occupied interval to the last. Mask every sample so disjoint components do not fill empty space. With no absorption, predicted excess intensity is
+
+$$
+\widehat{\Delta I}_v = g_v \sum_{j=1}^{N} \mathbf{1}_{S}(x_j)\,\epsilon_\theta(x_j)\,\Delta s .
+$$
+
+Input differences retain their sign. A strictly positive emitter cannot describe dimming. The observation plots clip negative differences only for display. The two intensity panels use the same asinh transform and a common display scale. The branch panels sum estimated emission in orthogonal HCI projections and apply display smoothing. Neither operation changes the metrics.
+
+## Training and scoring
+
+The real-data rerun used CPU PyTorch, two threads, seed 304, 1,600 Adam steps and a cosine decay from 0.0003 to 0.00003. Each step draws 192 rays balanced by camera, with approximately 65% on target. There are 96 jittered integration points per training ray and 128 midpoints at evaluation. Measure the camera-balanced validation loss every 100 steps and select its minimum from step 400 onward. The pair selected step 900 and the triple selected step 1,200. Both loss histories are in [retraining.json](results/retraining.json).
+
+The pointwise loss combines squared errors in linear and asinh-stretched intensity with weights 1 and 0.1. Interior regularization samples 512 positions per step. It penalizes the spatial gradient of log-normalized emission using a Charbonnier penalty, mean relative emission and squared log gains. Coefficients are 0.0003, 0.0008 and 0.01 respectively.
+
+| Quantity | Evaluation set | Computation |
+| --- | --- | --- |
+| ROC AUC | EUVI impact parameter above one solar radius | Positive-negative ranking pairs, with half credit for ties |
+| Silhouette IoU | All valid EUVI detector rays | TP / (TP + FP + FN) from exact ray intersections |
+| Relative RMSE | Valid target pixels in held-out blocks, per training view | Square root of residual sum of squares divided by reference energy, with both sums inside the square root |
+
+The silhouette threshold uses cumulative emission **before** component filtering. Keep six-connected regions contributing at least 5% of the total emission, or the largest by emission if none qualify. Reproject the selected voxels without thresholding the EUVI image. The three reported levels are a sensitivity analysis. The 90% level was also used in the earlier study. The full geometric support is the baseline. Apparent localization quality depends on the observer geometry and target annotations.
+
+The earlier fit was independently evaluated with the rewritten ray traversal and field code. The pair used step 800 and the triple step 1,300. The earlier three-view field supplies the branch illustration. Height uses the maximum radial distance of a component's voxel centers minus the solar radius, taking one solar radius as 695.7 Mm.
+
+## Running on prepared frames
+
+Use a local directory such as `private/`. Supply one NumPy archive per camera named `AIA.npz`, `EUI.npz` and, for evaluation or triple training, `EUVI.npz`. Each file must contain exactly the following arrays. No object or pickle data is needed.
+
+| Key | Shape and type | Meaning |
+| --- | --- | --- |
+| `xy` | (N, 2) integer | Detector column and row |
+| `origin` | (3,) float64 | Observer position in heliocentric inertial coordinates, solar radii |
+| `direction` | (N, 3) float64 | Unit vectors from observer toward the Sun |
+| `near`, `far` | (N,) float64 | Ordered distances along each ray, already clipped for occultation |
+| `impact` | (N,) float64 | Distance of each line of sight from the Sun's center, solar radii |
+| `delta` | (N,) float32 | Signed normalized event minus background intensity |
+| `target`, `valid` | (N,) bool | Target indicator and background validity for each ray |
+
+Each support file contains `lower` (three float64 coordinates of the lower outer corner), `pitch` (positive scalar), `mask` (3D Boolean array indexed x, y, z) and `views` (ordered Unicode array). Use `pair.npz` with AIA, EUI or `triple.npz` with AIA, EUVI, EUI. Generate each independently. The camera list is a provenance check, not proof of the preprocessing procedure.
+
+Use separate input folders if the brightness scales differ. In this rerun, calibrated relative intensities were divided by 16.999717 for the pair and 11.369712 for the triple. The blind intensity plot converts predictions to the common display scale only after fitting. A change in scale does not affect rank-based AUC.
+
+```bash
+python -m heliofield.train private/two --pair
+python -m heliofield.evaluate private/two runs/pair.pt --pair
+python -m heliofield.train private/three
+python -m heliofield.evaluate private/three runs/triple.pt
+```
+
+At evaluation the model checks the camera set and grid fingerprint. The pair evaluator only reads the EUVI frame and the pair support. Checkpoints contain the model and selection history. Keep them local. The aggregate audit in the [README](README.md) checks arithmetic and checkpoint selection from summary values. It cannot verify pixel labels, calibration or model provenance without the private inputs.
