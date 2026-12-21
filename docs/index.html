@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>HelioField · 日珥喷发的三维神经场重建</title>
+  <meta name="description" content="Explore a real solar eruption in 3D. Compare a two-view neural emission field with a held-out EUVI observation and inspect five PyTorch training runs.">
+  <meta property="og:title" content="HelioField · Solar prominence reconstruction">
+  <meta property="og:description" content="Two spacecraft to learn a 3D field. A third to test it. Explore the 304 Å observations of 7 March 2023.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/lsyhub/HelioField/main/results/euvi.png">
+  <meta property="og:url" content="https://lsyhub.github.io/HelioField/">
+  <meta name="theme-color" content="#080d14">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="orbit.webp" as="image">
+  <script defer src="metrics.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="shell top">
+      <a class="brand" href="#field"><img src="mark.svg" width="34" height="34" alt="">HelioField</a>
+      <nav aria-label="Sections">
+        <a href="#field" data-en="3D field">三维重建</a>
+        <a href="#holdout" data-en="Held-out view">视角验证</a>
+        <a href="#runs" data-en="Five runs">重复训练</a>
+      </nav>
+      <div class="links">
+        <button id="language" type="button">English</button>
+        <a class="source" href="https://github.com/lsyhub/HelioField">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" id="field">
+      <div class="intro">
+        <div class="micro event">07 MAR 2023 <i></i> 304 Å <i></i> PYTORCH</div>
+        <h1><span data-en="A solar eruption">日珥喷发的</span><span data-en="in three dimensions">三维神经场重建</span></h1>
+        <p data-en="Three spacecraft saw the same prominence from different directions. A neural field estimates where its two bright branches lie in space. Rotate the reconstruction to see how their apparent separation changes.">三颗卫星从不同方向观测到同一次日珥喷发。神经场拟合出两条发射分支。转动模型，可以看到它们如何在不同视角下分开或重叠。</p>
+        <dl class="branches">
+          <div><dt><b class="dot gold"></b><span data-en="Branch 01">分支 01</span></dt><dd>139.95 <small>Mm</small></dd></div>
+          <div><dt><b class="dot cyan"></b><span data-en="Branch 02">分支 02</span></dt><dd>132.97 <small>Mm</small></dd></div>
+        </dl>
+        <p class="hint" data-en="Estimated maximum heights above the photosphere. 1 Mm = 1,000 km.">光球表面以上的估计最大高度。1 Mm 等于 1,000 千米。</p>
+        <a class="cta" href="#holdout"><span data-en="Test the third view">看第三个视角的检验结果</span> <span>↓</span></a>
+      </div>
+      <figure class="viewer">
+        <div class="meta micro"><span><b class="dot gold"></b> AIA + EUVI + EUI</span><span>HCI &nbsp; / &nbsp; +8°</span></div>
+        <div id="scene">
+          <div id="orbit" role="img" aria-label="3D projection of the two reconstructed emission branches"></div>
+          <span class="scale">50 Mm</span>
+          <span class="grab" data-en="↔ Drag to rotate">↔ 拖动旋转</span>
+        </div>
+        <div class="controls">
+          <button type="button" id="play" aria-label="Play" title="Play"><svg width="16" height="16" viewBox="0 0 16 16"><path id="playIcon" d="M4 2L14 8L4 14Z"/></svg></button>
+          <input type="range" min="0" max="71" value="0" aria-label="Azimuth" id="angle">
+          <output id="degrees" for="angle">000°</output>
+          <button id="reset" type="button" data-en="Reset">复位</button>
+        </div>
+        <figcaption data-en="72 projections of the archived three-view field. Rotation changes the viewpoint, not the observation time.">已有三视角模型复算的 72 幅投影。转动只改变观察方向，观测时间保持不变。</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="holdout">
+      <div class="micro kicker">01 &nbsp; / &nbsp; HELD-OUT VIEW</div>
+      <h2 data-en="Can two views predict the third?">只用两个视角，能在第三个视角找到它吗？</h2>
+      <p class="prose" data-en="A separate model uses AIA and EUI only. EUVI is excluded from support construction, training and checkpoint selection. Compare the observation and prediction, then change the fraction of total emission retained before filtering.">另一个模型只用 AIA 和 EUI。EUVI 不参与三维区域筛选、训练或选模。对比真实观测与预测，再切换累计发射量，观察模型保留的区域如何变化。</p>
+      <div class="toolbar">
+        <div class="legend">
+          <span><b class="dot match"></b><span data-en="Overlap">命中</span></span>
+          <span><b class="dot extra"></b><span data-en="Extra">误报</span></span>
+          <span><b class="dot miss"></b><span data-en="Missed">漏检</span></span>
+        </div>
+        <div id="fraction" role="group" aria-label="Cumulative emission fraction">
+          <button aria-pressed="false">85%</button><button aria-pressed="true">90%</button><button aria-pressed="false">95%</button>
+        </div>
+      </div>
+      <div class="panels">
+        <figure><figcaption data-en="EUVI observation">EUVI 真实观测</figcaption><div class="shot" role="img" aria-label="EUVI"></div><span data-en="Background subtracted">已扣除背景</span></figure>
+        <figure><figcaption data-en="Two-view prediction">双视角预测</figcaption><div class="shot" role="img" aria-label="AIA and EUI fit" style="--pos:20%"></div><span id="auc"></span></figure>
+        <figure><figcaption data-en="Geometry only">几何基线</figcaption><div class="shot" role="img" aria-label="Baseline" style="--pos:40%"></div><span id="base"></span></figure>
+        <figure><figcaption data-en="Emission core">发射主体</figcaption><div class="shot" id="core" role="img" aria-label="Emission core" style="--pos:80%"></div><span id="score"></span></figure>
+      </div>
+      <div class="numbers" aria-live="polite">
+        <div><span data-en="IoU gain · seed 304">IoU 提升 · 种子 304</span><strong id="gain"></strong></div>
+        <div><span data-en="Precision">精确率</span><strong id="precision"></strong></div>
+        <div><span data-en="Recall">召回率</span><strong id="recall"></strong></div>
+        <p id="tradeoff"></p>
+      </div>
+      <p class="hint" data-en="Seed 304. Images are cropped for display. IoU uses the entire valid detector area. ROC AUC ranks 779 target pixels against 41,017 other pixels outside the solar limb.">此处展示种子 304。图片仅裁剪展示，IoU 在完整有效探测区域上计算。ROC AUC 比较日面外 779 个目标像素和 41,017 个其他像素的预测亮度排序。</p>
+    </section>
+
+    <section id="runs" class="section">
+      <div class="micro kicker">02 &nbsp; / &nbsp; SEED SENSITIVITY</div>
+      <h2 data-en="What changes across training runs?">换个随机种子，结果还稳定吗？</h2>
+      <p class="prose" data-en="Each run uses the same pair of cameras, split and 1,600 optimization steps. Only initialization and sampling vary. Change the fraction above to update all five runs.">五次训练固定相机、数据划分和 1,600 步优化预算，只改变初始化和采样序列。上面的累计发射量选项会同步更新下表。</p>
+      <div class="summary">
+        <div><div class="minor" data-en="Mean IoU ± sample SD">平均 IoU ± 样本标准差</div><strong id="mean"></strong></div>
+        <div><div class="minor" data-en="Runs above baseline">优于几何基线</div><strong id="wins"></strong></div>
+        <a href="#holdout" id="selected"></a>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th data-en="Seed">种子</th><th data-en="Step">步数</th><th>IoU</th><th data-en="Δ IoU (pp)">Δ IoU (pp)</th><th>ROC AUC</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="hint" data-en="The spread reflects training randomness within one event. It cannot quantify performance on another eruption.">这些差异反映同一事件中的训练随机性，无法据此估计另一次喷发的识别效果。</p>
+    </section>
+    <footer>
+      <div><strong>HelioField</strong><p data-en="Rendered projections and aggregate results only. No training data or weights are served.">页面仅加载渲染图和汇总指标，不提供训练数据或模型权重。</p></div>
+      <div class="footlinks"><a href="https://github.com/lsyhub/HelioField/blob/main/METHODS.md" data-en="Methods ↗">方法说明 ↗</a>
+        <a href="https://github.com/lsyhub/HelioField/blob/main/results/seeds.json" data-en="Metrics ↗">实验指标 ↗</a>
+        <a href="https://github.com/lsyhub/HelioField" data-en="Source code ↗">源代码 ↗</a></div>
+      <p class="credits">NASA/SDO · AIA &nbsp; / &nbsp; STEREO-A · SECCHI/EUVI &nbsp; / &nbsp; Solar Orbiter · EUI (ESA/NASA)</p>
+    </footer>
+  </main>
+</body>
+</html>

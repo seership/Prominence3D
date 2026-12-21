@@ -1,10 +1,21 @@
 # HelioField · 日珥喷发的三维神经场重建
 
-**只给模型两个卫星视角，它能在第三个视角中找到喷发的日珥吗？**
+[![checks](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml/badge.svg)](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml)
+**[在线体验](https://lsyhub.github.io/HelioField/?lang=zh)** · [English](README.en.md) · [方法与输入](METHODS.md) · [五次训练结果](results/seeds.json)
 
-用 2023 年 3 月 7 日的真实 304 Å 极紫外观测做了一次留出实验。模型只用 SDO/AIA 和 Solar Orbiter/EUI 拟合三维发射场，随后沿 STEREO-A/EUVI 的视线积分。重训模型在 EUVI 上的轮廓交并比（IoU）为 **0.5344**，比纯几何投影高 **4.55 个百分点**。日面外像素定位的 ROC AUC 为 **0.8922**。
+用 PyTorch 从真实的多卫星极紫外观测中重建日珥的三维发射场。研究对象是 2023 年 3 月 7 日的一次喷发，观测波长为 304 Å。
 
-*Sparse-view solar tomography in PyTorch. Fit a non-negative 3D emission field from two spacecraft, then evaluate its projection against a third instrument held out during fitting.*
+*Sparse-view solar tomography in PyTorch. [Explore the 3D reconstruction and test the held-out view →](https://lsyhub.github.io/HelioField/?lang=en)*
+
+<p align="center">
+  <a href="https://lsyhub.github.io/HelioField/?lang=zh"><img src="results/orbit.gif" alt="三视角发射场的 72 幅旋转投影，金色与青色区分两条发射分支" width="512"></a>
+</p>
+
+点击上图即可拖动旋转。金色与青色标记三视角模型中的两条发射分支。动画改变观察方向，整段对应同一组观测。
+
+## 只给两个视角，能在第三个视角找到日珥吗？
+
+另一个模型只用 SDO/AIA 和 Solar Orbiter/EUI 拟合三维发射场，随后沿 STEREO-A/EUVI 的视线积分。EUVI 不参与支持域构建、模型拟合或选模。下图展示原始重训设置（随机种子 304），轮廓交并比（IoU）从 **0.4889** 提升到 **0.5344**。下方的五次训练对照检验这项提升能否重复出现。
 
 ![留出 EUVI 视角的背景差分观测、双视角模型预测、几何投影和发射主体的误差对照](results/euvi.png)
 
@@ -24,6 +35,21 @@
 在 90% 这一档，误报减少了 **173** 个像素，漏检增加了 **35** 个。右侧多出的预测区域缩小，但日珥末端仍有缺失。三个累计比例的结果都列在表中，便于核对结论对阈值的敏感性。
 
 ROC AUC 使用日面外全部 41,796 个有效视线位置，其中 779 个属于目标。它衡量正负样本的亮度排序，不能解释成 89.22% 的像素分类准确率。这里检验的是同一次喷发的跨视角定位，尚未验证跨事件泛化。
+
+## 换个随机种子，结论会变吗？
+
+五次训练的日面外 **ROC AUC 均值为 0.8921**，但轮廓重叠对初始化与采样更敏感。在原定的 90% 累计发射量下，**2 次**超过几何基线。种子 304 的 4.55 个百分点提升是单次结果，不能代表平均表现。
+
+| 随机种子 | 入选步数 | IoU · 85% | IoU · 90% | IoU · 95% | ROC AUC |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 800 | 0.4646 | 0.4588 | 0.4844 | 0.8921 |
+| 42 | 1,100 | 0.4364 | 0.4473 | 0.4709 | 0.8921 |
+| 137 | 800 | 0.4390 | 0.4472 | 0.4610 | 0.8920 |
+| 304 | 900 | 0.5318 | 0.5344 | 0.5178 | 0.8922 |
+| 1024 | 900 | 0.4841 | 0.5000 | 0.5154 | 0.8922 |
+| **均值** | — | **0.4712** | **0.4776** | **0.4899** | **0.8921** |
+
+五次都使用同一对相机、同一份数据划分和 1,600 个训练步。以 90% 档为例，IoU 的样本标准差为 0.0385。日面外许多背景像素落在候选区域之外，排序容易区分。要把发射分支的边界画准，模型还要判断候选区域内部哪些位置更亮。[在演示中切换阈值、对照每次结果](https://lsyhub.github.io/HelioField/?lang=zh#runs)。
 
 ## 三个视角能分辨出什么
 
@@ -45,15 +71,16 @@ ROC AUC 使用日面外全部 41,796 个有效视线位置，其中 779 个属�
 | 三视角，EUVI 验证 NRMSE ↓（150 像素） | 0.3751 | 0.3821 |
 | 三视角，EUI 验证 NRMSE ↓（167 像素） | 0.3616 | 0.3499 |
 
-重训改善了留出视角的轮廓重叠，AIA 验证误差却更高。两次运行的采样序列与优化轨迹不同，单次结果不足以判断某种训练方法普遍更优。
+种子 304 的重训改善了留出视角的轮廓重叠，AIA 验证误差却更高。两次运行的采样序列与优化轨迹不同，单次结果不足以判断某种训练方法普遍更优。
 
 ## 在本地核验
 
-在仓库根目录运行以下命令。第一组只需要 Python 3.11 或更高版本，使用汇总统计量复核 IoU、ROC AUC、NRMSE 和重训选模步骤。
+下载仓库后，直接打开 [docs/index.html](docs/index.html) 即可离线体验。在仓库根目录运行以下命令，用 Python 3.11 或更高版本的标准库复核 IoU、ROC AUC、NRMSE 和重训选模步骤。
 
 ```bash
 python -m heliofield.audit
 python -m heliofield.audit results/metrics.json
+python -m heliofield.stability
 ```
 
 安装依赖后可运行几何、反向传播、数据隔离和指标测试。
@@ -73,6 +100,8 @@ python -m unittest discover -s tests -v
 | [field.py](heliofield/field.py) | 如何将三维坐标映射为非负发射系数，再积分为二维增亮 |
 | [train.py](heliofield/train.py) | 如何分层采样、约束空间梯度、在训练相机内选模 |
 | [evaluation.py](heliofield/evaluation.py) | 如何分别检验跨视角定位和同视角亮度拟合 |
+| [stability.py](heliofield/stability.py) | 如何在固定相机和训练预算下重复实验、核对跨种子差异 |
+| [display.py](heliofield/display.py) | 如何从三维体素计算旋转投影并制作误差对照图 |
 | [figures.py](heliofield/figures.py) | 如何生成误差图与两个分支的正交投影 |
 
 ## 观测与方法来源

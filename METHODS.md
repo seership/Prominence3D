@@ -46,6 +46,26 @@ The silhouette threshold uses cumulative emission **before** component filtering
 
 The earlier fit was independently evaluated with the rewritten ray traversal and field code. The pair used step 800 and the triple step 1,300. The earlier three-view field supplies the branch illustration. Height uses the maximum radial distance of a component's voxel centers minus the solar radius, taking one solar radius as 695.7 Mm.
 
+## Sensitivity to initialization and sampling
+
+The [five-run study](results/seeds.json) repeats the two-view protocol with seeds 7, 42, 137, 304 and 1024. Seed 304 is the original configuration. All five runs share the same event, calibration, masks, support, split, 1,600 steps and optimizer settings. The seed controls model initialization, ray selection, integration jitter and the sampling of regularization points. The EUVI scores do not select a checkpoint. The five resulting projections are correlated, so the sample standard deviation describes training variability only.
+
+```bash
+# Public aggregates, standard library only
+python -m heliofield.stability
+
+# Requires prepared local frames for the same event
+python -m heliofield.stability --train private/two
+```
+
+ROC AUC measures pairwise ordering on the off-limb detector, where many negatives lie outside the support. IoU compares the geometry of a binary projection at a specific cumulative emission fraction. A similar AUC can coexist with very different IoU values. Report both and retain the failed runs.
+
+## The interactive figures
+
+[Open the explorer](https://lsyhub.github.io/HelioField/?lang=en) or open [docs/index.html](docs/index.html) from a local checkout. It needs no server or model downloads. The orbit is a sequence of orthographic projections of the two largest retained branches of the archived three-view field. Each frame advances 5° around HCI Z at an elevation of 8°. Brightness accumulates on a detector at 1.4 pixels per Mm with identical smoothing and tone mapping for each frame. The two colors identify connected components. No temporal evolution is inferred.
+
+The comparison panels use seed 304 from the two-view study. The observation panel is a display rendering from the held-out camera. The error panels use the same crop at every threshold. Tests count all three colors in each error panel and verify agreement with the published statistics. To regenerate the browser's summary data after checking the reports, run `python -m tools.build_explorer`. Generating new image assets with [display.py](heliofield/display.py) requires the local reconstruction and calibrated reference frame.
+
 ## Running on prepared frames
 
 Use a local directory such as `private/`. Supply one NumPy archive per camera named `AIA.npz`, `EUI.npz` and, for evaluation or triple training, `EUVI.npz`. Each file must contain exactly the following arrays. No object or pickle data is needed.
