@@ -4,117 +4,172 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>HelioField · 日珥喷发的三维神经场重建</title>
-  <meta name="description" content="Explore a real solar eruption in 3D. Compare a two-view neural emission field with a held-out EUVI observation and inspect five PyTorch training runs.">
-  <meta property="og:title" content="HelioField · Solar prominence reconstruction">
-  <meta property="og:description" content="Two spacecraft to learn a 3D field. A third to test it. Explore the 304 Å observations of 7 March 2023.">
+  <title>HelioField · 日珥喷发的三维重建</title>
+  <meta name="description" content="Rotate a solar prominence reconstructed from three spacecraft. Check a held-out EUVI view across five real PyTorch fits.">
+  <meta property="og:title" content="HelioField · A solar eruption in three dimensions">
+  <meta property="og:description" content="Explore the March 7, 2023 solar prominence. Compare predictions with the view from a third spacecraft.">
   <meta property="og:image" content="https://raw.githubusercontent.com/lsyhub/HelioField/main/results/euvi.png">
   <meta property="og:url" content="https://lsyhub.github.io/HelioField/">
-  <meta name="theme-color" content="#080d14">
+  <meta name="theme-color" content="#070d15">
   <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css">
-  <link rel="preload" href="orbit.webp" as="image">
-  <script defer src="metrics.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="metrics.js?v=3"></script>
+  <script defer src="surfaces.js?v=3"></script>
+  <script defer src="renderer.js?v=3"></script>
+  <script defer src="viewer.js?v=3"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
+  <svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="m9 15 6-6M8 10l-3 3a4.24 4.24 0 1 0 6 6l3-3m-4-8 3-3a4.24 4.24 0 1 1 6 6l-3 3"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14 0 3-3-3-3"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="m6 8-4 4 4 4m12-8 4 4-4 4M12 3v18"/></symbol>
+  </svg>
   <header>
     <div class="shell top">
       <a class="brand" href="#field"><img src="mark.svg" width="34" height="34" alt="">HelioField</a>
       <nav aria-label="Sections">
-        <a href="#field" data-en="3D field">三维重建</a>
+        <a href="#field" class="active" data-en="3D field">三维重建</a>
         <a href="#holdout" data-en="Held-out view">视角验证</a>
         <a href="#runs" data-en="Five runs">重复训练</a>
       </nav>
       <div class="links">
-        <button id="language" type="button">English</button>
-        <a class="source" href="https://github.com/lsyhub/HelioField">GitHub ↗</a>
+        <button id="language">English</button>
+        <a class="github" href="https://github.com/lsyhub/HelioField"><svg><use href="#i-code"/></svg>GitHub ↗</a>
       </div>
     </div>
   </header>
-  <main class="shell">
-    <section class="hero" id="field">
-      <div class="intro">
-        <div class="micro event">07 MAR 2023 <i></i> 304 Å <i></i> PYTORCH</div>
-        <h1><span data-en="A solar eruption">日珥喷发的</span><span data-en="in three dimensions">三维神经场重建</span></h1>
-        <p data-en="Three spacecraft saw the same prominence from different directions. A neural field estimates where its two bright branches lie in space. Rotate the reconstruction to see how their apparent separation changes.">三颗卫星从不同方向观测到同一次日珥喷发。神经场拟合出两条发射分支。转动模型，可以看到它们如何在不同视角下分开或重叠。</p>
-        <dl class="branches">
-          <div><dt><b class="dot gold"></b><span data-en="Branch 01">分支 01</span></dt><dd>139.95 <small>Mm</small></dd></div>
-          <div><dt><b class="dot cyan"></b><span data-en="Branch 02">分支 02</span></dt><dd>132.97 <small>Mm</small></dd></div>
-        </dl>
-        <p class="hint" data-en="Estimated maximum heights above the photosphere. 1 Mm = 1,000 km.">光球表面以上的估计最大高度。1 Mm 等于 1,000 千米。</p>
-        <a class="cta" href="#holdout"><span data-en="Test the third view">看第三个视角的检验结果</span> <span>↓</span></a>
-      </div>
-      <figure class="viewer">
-        <div class="meta micro"><span><b class="dot gold"></b> AIA + EUVI + EUI</span><span>HCI &nbsp; / &nbsp; +8°</span></div>
-        <div id="scene">
-          <div id="orbit" role="img" aria-label="3D projection of the two reconstructed emission branches"></div>
-          <span class="scale">50 Mm</span>
-          <span class="grab" data-en="↔ Drag to rotate">↔ 拖动旋转</span>
+  <main>
+    <div class="hero">
+      <section class="shell hero-inner" id="field">
+        <div class="intro">
+          <div class="mono eyebrow"><i></i> 2023.03.07 &nbsp; / &nbsp; 304 Å &nbsp; / &nbsp; PYTORCH</div>
+          <h1><span data-en="A solar eruption">日珥喷发的</span><span data-en="in three dimensions">三维神经场重建</span></h1>
+          <p class="lead" data-en="Three spacecraft captured the same eruption. We fit a neural field by integrating emission along each line of sight. Two branches emerge in 3D.">三颗卫星拍到了同一次日珥喷发。模型沿每条视线积分，用观测到的亮度变化拟合三维发射场，分辨出两条走向不同的分支。</p>
         </div>
-        <div class="controls">
-          <button type="button" id="play" aria-label="Play" title="Play"><svg width="16" height="16" viewBox="0 0 16 16"><path id="playIcon" d="M4 2L14 8L4 14Z"/></svg></button>
-          <input type="range" min="0" max="71" value="0" aria-label="Azimuth" id="angle">
-          <output id="degrees" for="angle">000°</output>
-          <button id="reset" type="button" data-en="Reset">复位</button>
+        <div class="details">
+          <div class="branch-head"><span data-en="Estimated peak height">估计最大高度</span><span data-en="Select to isolate">点击单独查看</span></div>
+          <div class="branch-list">
+            <button data-branch="1"><span><i class="dot gold"></i><span data-en="Branch 01">分支 01</span></span><strong>139.95 <small>Mm</small></strong><span class="contrib" data-en="57.8% of emission">占总发射量 57.8%</span></button>
+            <button data-branch="2"><span><i class="dot ice"></i><span data-en="Branch 02">分支 02</span></span><strong>132.97 <small>Mm</small></strong><span class="contrib" data-en="21.8% of emission">占总发射量 21.8%</span></button>
+          </div>
+          <p class="micro" data-en="Height above the photosphere. 1 Mm = 1,000 km.">高度从光球表面算起。1 Mm 等于 1,000 千米。</p>
+          <div class="actions">
+            <a class="cta" href="#holdout"><span data-en="Test the third view">检验第三个视角</span> ↓</a>
+            <a class="method" href="https://github.com/lsyhub/HelioField/blob/main/METHODS.md" data-en="Methods ↗">方法说明 ↗</a>
+          </div>
         </div>
-        <figcaption data-en="72 projections of the archived three-view field. Rotation changes the viewpoint, not the observation time.">已有三视角模型复算的 72 幅投影。转动只改变观察方向，观测时间保持不变。</figcaption>
-      </figure>
-    </section>
+        <figure class="viewer" id="viewer">
+          <div class="view-top">
+            <div class="segmented modes" role="group" aria-label="Rendering">
+              <button data-mode="surface" data-en="Surface">三维表面</button>
+              <button data-mode="mesh" data-en="Mesh">网格</button>
+              <button data-mode="flux" data-en="Emission">发射投影</button>
+            </div>
+            <button class="icon" id="expand" data-tip="全屏查看|Expand"><svg><use href="#i-expand"/></svg></button>
+          </div>
+          <div id="scene" tabindex="0" role="group" aria-label="3D model">
+            <canvas id="model" aria-hidden="true"></canvas>
+            <div id="orbit" hidden></div>
+            <span class="tag" id="tag1">01</span><span class="tag" id="tag2">02</span>
+            <div id="zoom">
+              <button class="icon" id="plus" data-tip="放大|Zoom in"><svg><use href="#i-in"/></svg></button>
+              <button class="icon" id="minus" data-tip="缩小|Zoom out"><svg><use href="#i-out"/></svg></button>
+            </div>
+            <span class="scale mono">50 Mm</span>
+            <span class="hint" id="hint"><svg><use href="#i-move"/></svg><span></span></span>
+            <span id="pose" class="mono"></span>
+          </div>
+          <div class="view-bottom">
+            <button class="icon" id="play"><svg viewBox="0 0 24 24"><path id="play-icon"/></svg></button>
+            <input type="range" min="0" max="359" value="0" aria-label="Azimuth" id="angle">
+            <output id="degrees" for="angle">000°</output>
+            <button class="icon" id="reset" data-tip="复位|Reset"><svg><use href="#i-rotate"/></svg></button>
+            <button class="icon" id="share" data-tip="复制当前视图链接|Copy view link"><svg><use href="#i-share"/></svg></button>
+          </div>
+          <figcaption>
+            <span id="view-note"></span>
+            <div class="mini-branches"><button data-branch="0" data-en="Both">全部</button><button data-branch="1"><i class="dot gold"></i> 01</button><button data-branch="2"><i class="dot ice"></i> 02</button></div>
+          </figcaption>
+        </figure>
+      </section>
+    </div>
 
-    <section class="section" id="holdout">
-      <div class="micro kicker">01 &nbsp; / &nbsp; HELD-OUT VIEW</div>
+    <section class="shell section" id="holdout">
+      <div class="mono eyebrow">01 &nbsp; / &nbsp; HELD-OUT VIEW</div>
       <h2 data-en="Can two views predict the third?">只用两个视角，能在第三个视角找到它吗？</h2>
-      <p class="prose" data-en="A separate model uses AIA and EUI only. EUVI is excluded from support construction, training and checkpoint selection. Compare the observation and prediction, then change the fraction of total emission retained before filtering.">另一个模型只用 AIA 和 EUI。EUVI 不参与三维区域筛选、训练或选模。对比真实观测与预测，再切换累计发射量，观察模型保留的区域如何变化。</p>
-      <div class="toolbar">
-        <div class="legend">
-          <span><b class="dot match"></b><span data-en="Overlap">命中</span></span>
-          <span><b class="dot extra"></b><span data-en="Extra">误报</span></span>
-          <span><b class="dot miss"></b><span data-en="Missed">漏检</span></span>
+      <p class="lead" data-en="We trained a separate model using only AIA and EUI. EUVI was excluded from region selection, training and checkpoint selection. Compare the predicted brightness with EUVI, then switch to Errors to see where the outlines disagree.">这次只用 AIA 和 EUI 建模，EUVI 不参与区域筛选、训练或选模。先对比模型预测与 EUVI 观测的亮度，再切换到「轮廓误差」，查看哪些地方出现了误报和漏检。</p>
+      <div class="workspace">
+        <div class="inspector">
+          <div class="compare-head">
+            <div class="segmented" id="compare-options">
+              <button data-compare="light" data-en="Brightness">亮度对比</button>
+              <button data-compare="error" data-en="Errors">轮廓误差</button>
+            </div>
+            <button id="layout"></button>
+          </div>
+          <div id="comparison">
+            <div class="pane left"><div class="shot" id="before"></div><span id="before-text"></span></div>
+            <div class="pane right"><div class="shot" id="after"></div><span id="after-text"></span></div>
+            <div class="divider"><span><svg><use href="#i-split"/></svg></span></div>
+            <input type="range" min="0" max="100" id="wipe" value="50" aria-label="Image divider">
+          </div>
+          <div class="legend" id="error-legend" hidden>
+            <span><i class="dot mint"></i><span data-en="Overlap">命中</span></span>
+            <span><i class="dot pink"></i><span data-en="Extra">误报</span></span>
+            <span><i class="dot blue"></i><span data-en="Missed">漏检</span></span>
+          </div>
+          <div class="legend" id="light-legend"><span data-en="Dim">暗</span><i></i><span data-en="Bright · shared scale">亮 · 统一色标</span></div>
         </div>
-        <div id="fraction" role="group" aria-label="Cumulative emission fraction">
-          <button aria-pressed="false">85%</button><button aria-pressed="true">90%</button><button aria-pressed="false">95%</button>
+        <div class="measurements">
+          <div class="setting"><span data-en="Training seed">训练种子</span><div class="segmented" id="seeds"></div></div>
+          <div class="setting"><span data-en="Cumulative emission">累计发射量</span><div class="segmented levels"></div></div>
+          <div class="readout">
+            <div><span data-en="Selected IoU">本次 IoU</span><strong id="score"></strong><small id="gain"></small></div>
+            <div><span data-en="Five-run mean ± SD">五次均值 ± 标准差</span><strong id="mean"></strong><small id="base"></small></div>
+          </div>
+          <div class="rates">
+            <div><span data-en="Precision">精确率</span><b id="precision"></b></div>
+            <div><span data-en="Recall">召回率</span><b id="recall"></b></div>
+            <div><span>ROC AUC</span><b id="auc"></b></div>
+          </div>
+          <p id="tradeoff" aria-live="polite"></p>
+          <a href="#runs" class="inline" id="check-runs"></a>
         </div>
       </div>
-      <div class="panels">
-        <figure><figcaption data-en="EUVI observation">EUVI 真实观测</figcaption><div class="shot" role="img" aria-label="EUVI"></div><span data-en="Background subtracted">已扣除背景</span></figure>
-        <figure><figcaption data-en="Two-view prediction">双视角预测</figcaption><div class="shot" role="img" aria-label="AIA and EUI fit" style="--pos:20%"></div><span id="auc"></span></figure>
-        <figure><figcaption data-en="Geometry only">几何基线</figcaption><div class="shot" role="img" aria-label="Baseline" style="--pos:40%"></div><span id="base"></span></figure>
-        <figure><figcaption data-en="Emission core">发射主体</figcaption><div class="shot" id="core" role="img" aria-label="Emission core" style="--pos:80%"></div><span id="score"></span></figure>
-      </div>
-      <div class="numbers" aria-live="polite">
-        <div><span data-en="IoU gain · seed 304">IoU 提升 · 种子 304</span><strong id="gain"></strong></div>
-        <div><span data-en="Precision">精确率</span><strong id="precision"></strong></div>
-        <div><span data-en="Recall">召回率</span><strong id="recall"></strong></div>
-        <p id="tradeoff"></p>
-      </div>
-      <p class="hint" data-en="Seed 304. Images are cropped for display. IoU uses the entire valid detector area. ROC AUC ranks 779 target pixels against 41,017 other pixels outside the solar limb.">此处展示种子 304。图片仅裁剪展示，IoU 在完整有效探测区域上计算。ROC AUC 比较日面外 779 个目标像素和 41,017 个其他像素的预测亮度排序。</p>
+      <p class="micro" data-en="Display crop only. IoU uses the full valid detector area. ROC AUC ranks 779 target pixels against 41,017 other off-limb pixels. The emission cutoff affects contours only.">图片仅裁剪展示，IoU 使用完整有效探测区域。ROC AUC 比较日面外 779 个目标像素和 41,017 个其他像素的亮度排序。累计发射量只影响轮廓。</p>
     </section>
 
-    <section id="runs" class="section">
-      <div class="micro kicker">02 &nbsp; / &nbsp; SEED SENSITIVITY</div>
-      <h2 data-en="What changes across training runs?">换个随机种子，结果还稳定吗？</h2>
-      <p class="prose" data-en="Each run uses the same pair of cameras, split and 1,600 optimization steps. Only initialization and sampling vary. Change the fraction above to update all five runs.">五次训练固定相机、数据划分和 1,600 步优化预算，只改变初始化和采样序列。上面的累计发射量选项会同步更新下表。</p>
+    <section id="runs" class="shell section">
+      <div class="mono eyebrow">02 &nbsp; / &nbsp; SEED SENSITIVITY</div>
+      <h2 data-en="What changes across five training runs?">换个随机种子，结果还稳定吗？</h2>
+      <p class="lead" data-en="Each run uses the same cameras, split and 1,600 steps. Only initialization and sampling vary. Choose any row to inspect that run above.">五次训练固定相机、数据划分和 1,600 步优化预算，只改变初始化和采样。点击任意一行可以回到上方，查看对应的预测与误差。</p>
       <div class="summary">
-        <div><div class="minor" data-en="Mean IoU ± sample SD">平均 IoU ± 样本标准差</div><strong id="mean"></strong></div>
-        <div><div class="minor" data-en="Runs above baseline">优于几何基线</div><strong id="wins"></strong></div>
-        <a href="#holdout" id="selected"></a>
+        <div><span data-en="Mean IoU">平均 IoU</span><strong id="average"></strong></div>
+        <div><span data-en="Geometry">几何基线</span><strong id="baseline"></strong></div>
+        <div><span data-en="Above baseline">超过基线</span><strong id="wins"></strong></div>
+        <div class="segmented levels"></div>
       </div>
-      <div class="scroll">
-        <table>
-          <thead><tr><th data-en="Seed">种子</th><th data-en="Step">步数</th><th>IoU</th><th data-en="Δ IoU (pp)">Δ IoU (pp)</th><th>ROC AUC</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
+      <div class="table" role="group" aria-label="Runs">
+        <div class="row headings"><span data-en="Seed">种子</span><span data-en="Step">步数</span><span>IoU</span><span data-en="Δ IoU (pp)">Δ IoU (pp)</span><span>ROC AUC</span><span></span></div>
+        <div id="rows"></div>
       </div>
-      <p class="hint" data-en="The spread reflects training randomness within one event. It cannot quantify performance on another eruption.">这些差异反映同一事件中的训练随机性，无法据此估计另一次喷发的识别效果。</p>
+      <p class="micro" data-en="Training variability on one event does not establish transfer to another eruption. The AUC and IoU evaluate different properties of the field.">这些差异反映同一次喷发中的训练随机性，不能据此估计其他事件的识别效果。AUC 评估亮度排序，IoU 评估轮廓重叠。</p>
     </section>
-    <footer>
-      <div><strong>HelioField</strong><p data-en="Rendered projections and aggregate results only. No training data or weights are served.">页面仅加载渲染图和汇总指标，不提供训练数据或模型权重。</p></div>
-      <div class="footlinks"><a href="https://github.com/lsyhub/HelioField/blob/main/METHODS.md" data-en="Methods ↗">方法说明 ↗</a>
+    <footer class="shell">
+      <div><strong>HelioField</strong><p data-en="Simplified surfaces, rendered figures and aggregates. No training samples or weights.">仅公开简化表面、渲染图和汇总指标，训练样本与权重未公开。</p></div>
+      <div class="links"><a href="https://github.com/lsyhub/HelioField/blob/main/METHODS.md" data-en="Methods ↗">方法说明 ↗</a>
         <a href="https://github.com/lsyhub/HelioField/blob/main/results/seeds.json" data-en="Metrics ↗">实验指标 ↗</a>
         <a href="https://github.com/lsyhub/HelioField" data-en="Source code ↗">源代码 ↗</a></div>
       <p class="credits">NASA/SDO · AIA &nbsp; / &nbsp; STEREO-A · SECCHI/EUVI &nbsp; / &nbsp; Solar Orbiter · EUI (ESA/NASA)</p>
     </footer>
   </main>
+  <div id="toast" role="status" hidden></div>
 </body>
 </html>

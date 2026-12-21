@@ -10,8 +10,8 @@ from .evaluation import components, field_volume
 from .figures import confusion, heatmap
 
 
-def comparison(frame, prediction, masks, destination: Path):
-    """Render six aligned panels with one crop and a fixed brightness scale."""
+def comparison(frame, prediction, masks, destination: Path, *, shared=True):
+    """Render aligned panels, omitting the shared EUVI and baseline in extra runs."""
     if frame.name != "EUVI":
         raise ValueError("this figure expects the evaluation camera")
     roi = frame.xy[frame.target | masks["support"]]
@@ -30,10 +30,13 @@ def comparison(frame, prediction, masks, destination: Path):
     panels = [heatmap(patch(frame.delta)), heatmap(patch(prediction))]
     for name in ("support", "85", "90", "95"):
         panels.append(confusion(patch(masks[name]), patch(frame.target)))
+    # The first atlas supplies the observation and geometry for every run.
+    if not shared:
+        panels = [panels[1], *panels[3:]]
     w, h = 372, 456
     output = Image.new("RGB", (w * len(panels), h))
     for i, panel in enumerate(panels):
-        resample = Image.Resampling.BILINEAR if i < 2 else Image.Resampling.NEAREST
+        resample = Image.Resampling.BILINEAR if i < (2 if shared else 1) else Image.Resampling.NEAREST
         output.paste(panel.resize((w, h), resample), (w * i, 0))
     output.save(destination, lossless=True, method=5)
 

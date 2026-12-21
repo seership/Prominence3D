@@ -1,7 +1,7 @@
 # HelioField · 日珥喷发的三维神经场重建
 
 [![checks](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml/badge.svg)](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml)
-**[在线体验](https://lsyhub.github.io/HelioField/?lang=zh)** · [English](README.en.md) · [方法与输入](METHODS.md) · [五次训练结果](results/seeds.json)
+**[旋转三维模型](https://lsyhub.github.io/HelioField/?lang=zh)** · [拖动对比观测与预测](https://lsyhub.github.io/HelioField/?lang=zh&layout=split#holdout) · [五次训练结果](https://lsyhub.github.io/HelioField/?lang=zh#runs) · [方法与输入](METHODS.md) · [English](README.en.md)
 
 用 PyTorch 从真实的多卫星极紫外观测中重建日珥的三维发射场。研究对象是 2023 年 3 月 7 日的一次喷发，观测波长为 304 Å。
 
@@ -11,11 +11,11 @@
   <a href="https://lsyhub.github.io/HelioField/?lang=zh"><img src="results/orbit.gif" alt="三视角发射场的 72 幅旋转投影，金色与青色区分两条发射分支" width="512"></a>
 </p>
 
-点击上图即可拖动旋转。金色与青色标记三视角模型中的两条发射分支。动画改变观察方向，整段对应同一组观测。
+上图从不同角度展示同一时刻的发射投影，金色与青色区分两条分支。点击进入演示后，可以上下左右旋转、双指缩放，也可以[单独查看青色分支的网格](https://lsyhub.github.io/HelioField/?lang=zh&mode=mesh&b=2&az=24&el=17)。点击链接图标可分享当前视角和实验设置。
 
 ## 只给两个视角，能在第三个视角找到日珥吗？
 
-另一个模型只用 SDO/AIA 和 Solar Orbiter/EUI 拟合三维发射场，随后沿 STEREO-A/EUVI 的视线积分。EUVI 不参与支持域构建、模型拟合或选模。下图展示原始重训设置（随机种子 304），轮廓交并比（IoU）从 **0.4889** 提升到 **0.5344**。下方的五次训练对照检验这项提升能否重复出现。
+另一个模型只用 SDO/AIA 和 Solar Orbiter/EUI 拟合三维发射场，随后沿 STEREO-A/EUVI 的视线积分。EUVI 不参与支持域构建、模型拟合或选模。在 90% 累计发射量下，五次训练的轮廓交并比（IoU）为 **0.4776 ± 0.0385**，几何基线为 **0.4889**。下图展示原始重训设置（随机种子 304），这一次的 IoU 达到 **0.5344**。
 
 ![留出 EUVI 视角的背景差分观测、双视角模型预测、几何投影和发射主体的误差对照](results/euvi.png)
 
@@ -90,7 +90,7 @@ python -m pip install .
 python -m unittest discover -s tests -v
 ```
 
-**数据边界**　公开仓库提供算法代码、结果图和[重训指标](results/retraining.json)、[复算指标](results/metrics.json)。原始观测、训练样本、目标掩膜和权重均未随仓库发布。汇总核验只能检查计算关系。完整重训需要自行准备射线和支持域，详见[输入约定与训练说明](METHODS.md)。
+**数据边界**　公开仓库提供算法代码、结果图、简化三维表面和[重训](results/retraining.json)、[复算](results/metrics.json)、[重复实验](results/seeds.json)的汇总指标。网页中的两条分支共用 2,818 个三角面表示，形状经过平滑和取整，仅用于观察空间结构。高度和发射量均取自简化前的模型。原始 FITS、训练样本和模型权重均保留在本地。完整重训需要自行准备射线和支持域，详见[输入约定与训练说明](METHODS.md)。
 
 ## 代码入口
 
@@ -102,6 +102,7 @@ python -m unittest discover -s tests -v
 | [evaluation.py](heliofield/evaluation.py) | 如何分别检验跨视角定位和同视角亮度拟合 |
 | [stability.py](heliofield/stability.py) | 如何在固定相机和训练预算下重复实验、核对跨种子差异 |
 | [display.py](heliofield/display.py) | 如何从三维体素计算旋转投影并制作误差对照图 |
+| [surface.py](heliofield/surface.py) · [renderer.js](docs/renderer.js) | 如何提取两条分支的简化表面，在浏览器里实时计算投影、遮挡和光照 |
 | [figures.py](heliofield/figures.py) | 如何生成误差图与两个分支的正交投影 |
 
 ## 观测与方法来源

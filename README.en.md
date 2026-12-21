@@ -1,7 +1,7 @@
 # HelioField · Solar prominence reconstruction in PyTorch
 
 [![checks](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml/badge.svg)](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml)
-**[Open the interactive explorer](https://lsyhub.github.io/HelioField/?lang=en)** · [中文](README.md) · [Methods](METHODS.md) · [Run statistics](results/seeds.json)
+**[Rotate the 3D model](https://lsyhub.github.io/HelioField/?lang=en)** · [Compare observation and prediction](https://lsyhub.github.io/HelioField/?lang=en&layout=split#holdout) · [Five runs](https://lsyhub.github.io/HelioField/?lang=en#runs) · [Methods](METHODS.md) · [中文](README.md)
 
 Three spacecraft observed the same prominence eruption on 7 March 2023 at 304 Å. How much of the third image can we recover from the other two?
 
@@ -11,13 +11,15 @@ Three spacecraft observed the same prominence eruption on 7 March 2023 at 304 Å
 
 The animation rotates around a **three-camera** reconstruction at one observation time. The gold and cyan components contribute 57.8% and 21.8% of the estimated total emission. Their maximum heights above the photosphere are about 140 and 133 Mm. These are model estimates. A sparse set of projections does not uniquely determine the 3D structure.
 
+[Inspect the cyan branch as a mesh](https://lsyhub.github.io/HelioField/?lang=en&mode=mesh&b=2&az=24&el=17) or rotate both surfaces. Drag or use the arrow keys to change the viewing angle. The link button copies the current view, seed, cutoff and comparison settings.
+
 ## A blind test on the third camera
 
 A separate model uses SDO/AIA and Solar Orbiter/EUI. It learns a non-negative function of position, then integrates the predicted emission along detector rays. STEREO-A/EUVI contributes no training image, support mask, normalization statistic or checkpoint selection score.
 
 ![EUVI reference and prediction with geometry and emission-core errors](results/euvi.png)
 
-The first two panels use the same intensity mapping. Teal marks overlap, pink marks excess area and blue marks missed pixels. The figure shows the original run with seed 304. At the 90% cumulative emission level, false positives fell from 483 to 310 while missed pixels rose from 162 to 197. IoU increased from 0.4889 to 0.5344 for this run.
+The first two panels use the same intensity mapping. Teal marks overlap, pink marks excess area and blue marks missed pixels. The figure shows the original run with seed 304. At the 90% cumulative emission level, false positives fell from 483 to 310 while missed pixels rose from 162 to 197. IoU increased from 0.4889 to 0.5344 for this run. The five-run mean at the same cutoff was 0.4776 ± 0.0385.
 
 ## Does the gain repeat?
 
@@ -49,7 +51,7 @@ python -m pip install .
 python -m unittest discover -s tests -v
 ```
 
-The [ray traversal](heliofield/rays.py), [neural field](heliofield/field.py), [training loop](heliofield/train.py), [evaluation](heliofield/evaluation.py) and [sensitivity study](heliofield/stability.py) are included. The repository contains rendered figures and aggregate measurements. Repeating training requires locally prepared rays and supports as described in the [input contract](METHODS.md). The original FITS files, training samples and weights are excluded.
+The [ray traversal](heliofield/rays.py), [neural field](heliofield/field.py), [training loop](heliofield/train.py), [evaluation](heliofield/evaluation.py) and [sensitivity study](heliofield/stability.py) are included. Public results include rendered figures, [aggregate measurements](results/seeds.json) and a [simplified surface](heliofield/surface.py) for each branch. The browser draws 2,818 triangles in total. Heights and emission fractions come from the full reconstruction before simplification. Repeating training requires locally prepared rays and supports as described in the [input contract](METHODS.md). The original FITS files, training samples and weights are excluded.
 
 ## Acknowledgements
 

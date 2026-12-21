@@ -11,15 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def javascript():
     runs, _ = load_runs(ROOT / "results")
-    masks = next(r["silhouettes"] for r in runs if r["seed"] == 304)
 
-    def counts(level):
-        return [masks[level][key] for key in ("tp", "fp", "fn")]
+    def counts(run, level):
+        return [run["silhouettes"][level][key] for key in ("tp", "fp", "fn")]
 
     data = {
-        "geometry": counts("support"),
-        "panels": {level: counts(level) for level in LEVELS[1:]},
+        "geometry": counts(runs[0], "support"),
         "runs": [{"seed": r["seed"], "step": r["step"], "auc": r["off_limb"]["auc"],
+                  "counts": {key: counts(r, key) for key in LEVELS[1:]},
                   "iou": {key: r["silhouettes"][key]["iou"] for key in LEVELS[1:]}}
                  for r in runs],
     }

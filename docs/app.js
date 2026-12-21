@@ -1,129 +1,184 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
-const fractions = [...document.querySelectorAll("#fraction button")];
+const options = new URLSearchParams(location.search);
 const labels = [...document.querySelectorAll("[data-en]")].map(el => [el, el.textContent]);
-const url = new URL(location.href);
-let english = (url.searchParams.get("lang") || navigator.language).startsWith("en");
-const t = (zh, en) => english ? en : zh;
+let english = (options.get("lang") || navigator.language).startsWith("en");
+const t = (zh,en) => english ? en : zh;
 const signed = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
-const percent = v => (v * 100).toFixed(1) + "%";
-let level = "90";
-let angle = 0;
-let timer = null;
-let drag = null;
-const scene = byId("scene");
+const percent = v => (v*100).toFixed(1)+"%";
+const {runs,geometry} = experiment;
+const baseline = geometry[0] / geometry.reduce((a,b) => a+b);
+const levels = ["85","90","95"];
+let level = levels.includes(options.get("level")) ? options.get("level") : "90";
+let selected = runs.find(r => r.seed === Number(options.get("seed"))) || runs.find(r => r.seed === 304);
+let errors = options.get("compare") === "error";
+let split = options.get("layout") === "split";
+const wipe = byId("wipe");
+if (options.has("wipe")) wipe.value = options.get("wipe");
+const comparison = byId("comparison");
+let toastTimer;
 
-function rotate(n) {
-  angle = ((Math.round(n) % 72) + 72) % 72;
-  const x = angle % 8;
-  const y = Math.floor(angle / 8);
-  byId("orbit").style.backgroundPosition = (x * 100 / 7) + "% " + (y * 100 / 8) + "%";
-  byId("degrees").textContent = String(angle * 5).padStart(3, "0") + "°";
-  byId("angle").value = angle;
-  byId("angle").setAttribute("aria-valuetext", (angle * 5) + "°");
-}
-
-function play(on) {
-  clearInterval(timer);
-  timer = on ? setInterval(() => rotate(angle + 1), 105) : null;
-  const label = on ? t("暂停", "Pause") : t("播放", "Play");
-  byId("playIcon").setAttribute("d", on ? "M3 2H7V14H3ZM9 2H13V14H9Z" : "M4 2L14 8L4 14Z");
-  byId("play").title = label;
-  byId("play").setAttribute("aria-label", label);
-}
-
-byId("play").onclick = () => play(timer === null);
-byId("reset").onclick = () => { play(false); rotate(0); };
-byId("angle").oninput = e => { play(false); rotate(Number(e.target.value)); };
-scene.onpointerdown = e => {
-  if (!e.isPrimary || e.button !== 0) return;
-  play(false);
-  scene.setPointerCapture(e.pointerId);
-  drag = {x: e.clientX, index: angle};
-};
-scene.onpointermove = e => {
-  if (drag && e.isPrimary) rotate(drag.index + 72 * (e.clientX - drag.x) / scene.clientWidth);
-};
-scene.onlostpointercapture = () => { drag = null; };
-document.addEventListener("visibilitychange", () => { if (document.hidden) play(false); });
-
-function updateExperiment() {
-  const index = fractions.findIndex(b => b.textContent === level + "%");
-  fractions.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
-  const {runs, geometry, panels} = experiment;
-  const [tp, fp, fn] = panels[level];
-  const iou = tp / (tp + fp + fn);
-  const baseline = geometry[0] / geometry.reduce((a, b) => a + b);
-  const auc = runs.find(r => r.seed === 304).auc;
-  const extra = geometry[1] - fp;
-  const missed = fn - geometry[2];
-  byId("core").style.setProperty("--pos", (60 + 20 * index) + "%");
-  byId("core").setAttribute("aria-label", t("发射主体 ", "Emission core ") + level + "%");
-  byId("base").textContent = "IoU  " + baseline.toFixed(4);
-  byId("score").textContent = "IoU  " + iou.toFixed(4);
-  byId("auc").textContent = "ROC AUC  " + auc.toFixed(4);
-  byId("gain").textContent = signed(100 * (iou - baseline)) + " pp";
-  byId("precision").textContent = percent(tp / (tp + fp));
-  byId("recall").textContent = percent(tp / (tp + fn));
-  byId("tradeoff").textContent = t(
-    "在 " + level + "% 这一档，模型命中 " + tp + " 个目标像素。与几何基线相比，误报减少 " + extra + " 个，漏检增加 " + missed + " 个。",
-    "At " + level + "%, the model finds " + tp + " target pixels. Compared with geometry alone, it produces " + extra + " fewer false positives and misses " + missed + " more target pixels."
-  );
-
-  const scores = runs.map(r => r.iou[level]);
-  const mean = scores.reduce((a, b) => a + b) / scores.length;
-  const sd = Math.sqrt(scores.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (scores.length - 1));
-  byId("mean").textContent = mean.toFixed(4) + " ± " + sd.toFixed(4);
-  byId("wins").textContent = scores.filter(v => v > baseline).length + " / " + scores.length;
-  byId("selected").textContent = t("切换累计发射量 · ", "Change fraction · ") + level + "% ↑";
-  const rows = byId("rows");
-  rows.replaceChildren();
-  // Use one symmetric scale across the three fraction settings.
-  const maxDelta = Math.max(...runs.flatMap(r => Object.values(r.iou).map(s => Math.abs(s - baseline))));
-  for (const run of runs) {
-    const row = rows.insertRow();
-    const diff = run.iou[level] - baseline;
-    for (const text of [run.seed, run.step, run.iou[level].toFixed(4)])
-      row.insertCell().textContent = text;
-    const marker = document.createElement("span");
-    marker.className = "difference";
-    const track = document.createElement("span");
-    track.className = "track";
-    track.style.setProperty("--zero", "50%");
-    const bar = document.createElement("i");
-    if (diff < 0) bar.className = "negative";
-    const w = 50 * Math.abs(diff) / maxDelta;
-    bar.style.width = w + "%";
-    bar.style.left = (diff < 0 ? 50 - w : 50) + "%";
-    track.append(bar);
-    marker.append(track, signed(diff * 100));
-    row.insertCell().append(marker);
-    row.insertCell().textContent = run.auc.toFixed(4);
+async function share(camera) {
+  const link = new URL("https://lsyhub.github.io/HelioField/");
+  link.search = new URLSearchParams({...camera,lang:t("zh","en"),seed:selected.seed,level,
+    compare:errors?"error":"light",layout:split?"split":"pair",wipe:wipe.value});
+  try {
+    await navigator.clipboard.writeText(link.toString());
+    const toast = byId("toast");
+    toast.textContent = t("已复制当前视角和实验设置","View and experiment settings copied");
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {toast.hidden = true;}, 2200);
+  } catch {
+    prompt(t("复制当前视图链接","Copy this view link"),link.toString());
   }
 }
 
-function localize() {
-  document.documentElement.lang = english ? "en" : "zh-CN";
-  document.title = t("HelioField · 日珥喷发的三维神经场重建", "HelioField · A solar eruption in three dimensions");
-  byId("language").textContent = t("English", "中文");
-  for (const [el, zh] of labels) el.textContent = t(zh, el.dataset.en);
-  play(timer !== null);
-  updateExperiment();
+function control(parent, label, key, value, action) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.dataset[key] = value;
+  b.onclick = action;
+  parent.append(b);
 }
 
-fractions.forEach(b => b.onclick = () => {
-  level = b.textContent.slice(0, -1);
-  updateExperiment();
+for (const bar of document.querySelectorAll(".levels")) {
+  for (const fraction of levels) {
+    control(bar,fraction+"%","fraction",fraction,() => {
+      level = fraction;
+      errors = true;
+      update();
+    });
+  }
+}
+for (const run of runs) {
+  control(byId("seeds"),run.seed,"seed",run.seed,() => {selected = run; update();});
+}
+document.querySelectorAll("[data-compare]").forEach(b => b.onclick = () => {
+  errors = b.dataset.compare === "error";
+  update();
 });
+byId("layout").onclick = () => {split = !split; update();};
+wipe.oninput = () => comparison.style.setProperty("--split",wipe.value+"%");
+wipe.oninput();
+
+function panel(el, source, index, columns, label) {
+  el.style.setProperty("--src", "url("+source+")");
+  el.style.setProperty("--cols",columns*100+"%");
+  el.style.setProperty("--pos",index*100/(columns-1)+"%");
+  el.setAttribute("role","img");
+  el.setAttribute("aria-label",label);
+  el.nextElementSibling.textContent = label;
+}
+
+function compare() {
+  const main = selected.seed === 304;
+  const file = main ? "comparison.webp" : "seed-"+selected.seed+".webp";
+  const index = levels.indexOf(level);
+  comparison.classList.toggle("split",split);
+  comparison.classList.toggle("error",errors);
+  byId("layout").textContent = split ? t("并排查看","Side by side") : t("拖动对比","Drag to compare");
+  wipe.setAttribute("aria-label",t("拖动分隔线","Image divider"));
+  byId("error-legend").hidden = !errors;
+  byId("light-legend").hidden = errors;
+  panel(byId("before"),"comparison.webp",errors ? 2 : 0,6,
+    errors ? t("几何基线","Geometry") : t("EUVI 观测","EUVI observation"));
+  panel(byId("after"),file,errors ? (main ? 3 : 1)+index : (main ? 1 : 0),main ? 6 : 4,
+    errors ? t("发射主体 ","Core ")+level+"%" : t("双视角预测","Prediction"));
+}
+
+const maxDelta = Math.max(...runs.flatMap(r => Object.values(r.iou).map(s => Math.abs(s-baseline))));
+const rows = runs.map(run => {
+  const row = document.createElement("button");
+  row.className = "row";
+  row.innerHTML = '<span></span><span></span><span></span><span class="difference"><i class="track"><i></i></i><span></span></span><span></span><span>↗</span>';
+  row.children[0].textContent = run.seed;
+  row.children[1].textContent = run.step;
+  row.children[4].textContent = run.auc.toFixed(4);
+  row.onclick = () => {
+    selected = run;
+    errors = true;
+    update();
+    byId("holdout").scrollIntoView();
+    byId("seeds").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
+  byId("rows").append(row);
+  return row;
+});
+
+function update() {
+  document.querySelectorAll("[data-seed]").forEach(b =>
+    b.setAttribute("aria-pressed", +b.dataset.seed === selected.seed));
+  document.querySelectorAll("[data-fraction]").forEach(b =>
+    b.setAttribute("aria-pressed",b.dataset.fraction === level));
+  document.querySelectorAll("[data-compare]").forEach(b =>
+    b.setAttribute("aria-pressed",errors === (b.dataset.compare === "error")));
+  compare();
+  const [tp,fp,fn] = selected.counts[level];
+  const iou = selected.iou[level];
+  const gain = 100*(iou-baseline);
+  const scores = runs.map(r => r.iou[level]);
+  const mean = scores.reduce((a,b) => a+b)/scores.length;
+  const sd = Math.sqrt(scores.reduce((sum,s) => sum+(s-mean)**2,0)/(scores.length-1));
+  const wins = scores.filter(v => v>baseline).length;
+  byId("mean").textContent = mean.toFixed(4)+" ± "+sd.toFixed(4);
+  byId("average").textContent = mean.toFixed(4);
+  byId("wins").textContent = wins+" / "+scores.length;
+  byId("baseline").textContent = baseline.toFixed(4);
+  byId("base").textContent = t("几何基线 ","Geometry ")+baseline.toFixed(4);
+  byId("score").textContent = iou.toFixed(4);
+  byId("gain").className = gain>=0 ? "positive":"negative";
+  byId("gain").textContent = signed(gain)+t(" 个百分点"," pp vs geometry");
+  byId("precision").textContent = percent(tp/(tp+fp));
+  byId("recall").textContent = percent(tp/(tp+fn));
+  byId("auc").textContent = selected.auc.toFixed(4);
+  byId("tradeoff").textContent = t(
+    "种子 "+selected.seed+" 在 "+level+"% 档命中 "+tp+" 个目标像素。与几何基线相比，误报减少 "+(geometry[1]-fp)+" 个，漏检增加 "+(fn-geometry[2])+" 个。",
+    "Seed "+selected.seed+" at "+level+"% finds "+tp+" target pixels. It produces "+(geometry[1]-fp)+" fewer false positives and misses "+(fn-geometry[2])+" more pixels than geometry alone."
+  );
+  byId("check-runs").textContent = t("五次中有 "+wins+" 次超过基线，查看全部结果 ↓",wins+" of 5 runs beat geometry. Compare all runs ↓");
+  rows.forEach((row, i) => {
+    const diff = scores[i]-baseline;
+    const cell = row.children[3];
+    row.setAttribute("aria-pressed",runs[i].seed === selected.seed);
+    row.children[2].textContent = scores[i].toFixed(4);
+    cell.classList.toggle("positive",diff>=0);
+    cell.classList.toggle("negative",diff<0);
+    cell.lastElementChild.textContent = signed(diff*100);
+    const width = 50*Math.abs(diff)/maxDelta;
+    const bar = cell.firstElementChild.firstElementChild;
+    bar.style.width = width+"%";
+    bar.style.left = (diff<0 ? 50-width : 50)+"%";
+  });
+}
+
+const syncViewer = setupViewer({byId,t,options,share});
+function translate() {
+  document.documentElement.lang = t("zh-CN","en");
+  document.title = t("HelioField · 日珥喷发的三维重建","HelioField · A solar eruption in three dimensions");
+  byId("language").textContent = t("English","中文");
+  for (const [element,zh] of labels) element.textContent = t(zh,element.dataset.en);
+  syncViewer();
+  update();
+}
+
 byId("language").onclick = () => {
   english = !english;
-  localize();
+  translate();
   if (location.protocol.startsWith("http")) {
     const next = new URL(location.href);
-    next.searchParams.set("lang", english ? "en" : "zh");
-    history.replaceState(null, "", next);
+    next.searchParams.set("lang", t("zh","en"));
+    history.replaceState(null,"",next);
   }
 };
-rotate(0);
-localize();
+const nav = [...document.querySelectorAll("nav a")];
+function markSection() {
+  const bottom = window.scrollY+innerHeight >= document.documentElement.scrollHeight-2;
+  const current = bottom ? nav.at(-1) :
+    nav.filter(a => document.querySelector(a.hash).getBoundingClientRect().top < innerHeight*0.36).at(-1) || nav[0];
+  nav.forEach(a => a.classList.toggle("active",a===current));
+}
+window.addEventListener("scroll",markSection,{passive:true});
+translate();
+markSection();

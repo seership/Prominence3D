@@ -67,13 +67,53 @@ class DisplayTests(unittest.TestCase):
             self.assertEqual(preview.n_frames, 72)
 
     def test_every_error_map_matches_the_report(self):
-        source = json.loads((ROOT / "results/retraining.json").read_text(encoding="utf-8"))
-        with Image.open(ROOT / "docs/comparison.webp") as atlas:
-            self.assertEqual(atlas.size, (6 * 372, 456))
-            rgb = np.asarray(atlas.convert("RGB"))
-        for i, key in enumerate(LEVELS, start=2):
-            stats = source["holdout"]["silhouettes"][key]
-            panel = rgb[:, i*372:(i+1)*372]
-            for name, color in (("tp", [81, 222, 208]), ("fp", [234, 112, 147]),
-                                ("fn", [128, 159, 250])):
-                self.assertEqual(np.all(panel == color, axis=2).sum(), stats[name] * 36)
+        runs, _ = load_runs(ROOT / "results")
+        predictions = set()
+        target = None
+        for run in runs:
+            seed = run["seed"]
+            shared = seed == 304
+            path = "comparison.webp" if shared else f"seed-{seed}.webp"
+            with Image.open(ROOT / "docs" / path) as atlas:
+                self.assertEqual(atlas.size, (372 * (6 if shared else 4), 456))
+                panels = np.split(np.asarray(atlas.convert("RGB")), atlas.width // 372, axis=1)
+            predictions.add(panels[1 if shared else 0].tobytes())
+            keys = LEVELS if shared else LEVELS[1:]
+            for key, panel in zip(keys, panels[-len(keys):], strict=True):
+                with self.subTest(seed=seed, level=key):
+                    stats = run["silhouettes"][key]
+                    # One detector pixel is a 6 x 6 square in the rendered crop.
+                    rgb = panel[::6, ::6]
+                    np.testing.assert_array_equal(panel, rgb.repeat(6, 0).repeat(6, 1))
+                    masks = {}
+                    for name, color in (("tp", [81, 222, 208]), ("fp", [234, 112, 147]),
+                                        ("fn", [128, 159, 250])):
+                        masks[name] = np.all(rgb == color, axis=2)
+                        self.assertEqual(masks[name].sum(), stats[name])
+                    reference = masks["tp"] | masks["fn"]
+                    if target is None:
+                        target = reference
+                    np.testing.assert_array_equal(target, reference)
+        self.assertEqual(len(predictions), len(runs))
+
+    def test_public_surfaces_are_closed_and_oriented(self):
+        script = (ROOT / "docs/surfaces.js").read_text(encoding="utf-8")
+        meshes = json.loads(script.split("const surfaces = ", 1)[1].strip().removesuffix(";"))
+        self.assertEqual(len(meshes), 2)
+        for mesh in meshes:
+            self.assertEqual(set(mesh), {"vertices", "triangles"})
+            points = np.array(mesh["vertices"]).reshape(-1, 3)
+            faces = np.array(mesh["triangles"]).reshape(-1, 3)
+            for array in (points, faces):
+                self.assertTrue(np.issubdtype(array.dtype, np.integer))
+            self.assertEqual(len(np.unique(points, axis=0)), len(points))
+            np.testing.assert_array_equal(np.unique(faces), np.arange(len(points)))
+            a, b, c = points[faces].transpose(1, 0, 2)
+            normals = np.cross(b - a, c - a)
+            self.assertTrue(normals.any(axis=1).all())
+            self.assertGreater((a * normals).sum(), 0)
+            # Each oriented edge must occur exactly once in both directions.
+            edges = [(int(i), int(j)) for face in faces
+                     for i, j in zip(face, np.roll(face, -1))]
+            self.assertEqual(len(set(edges)), len(edges))
+            self.assertEqual(set(edges), {(j, i) for i, j in edges})
