@@ -1,17 +1,17 @@
-# HelioField · Solar prominence reconstruction in PyTorch
+# Prominence3D · Solar prominence reconstruction in PyTorch
 
-[![checks](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml/badge.svg)](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml)
-**[Rotate the 3D model](https://lsyhub.github.io/HelioField/?lang=en)** · [Compare observation and prediction](https://lsyhub.github.io/HelioField/?lang=en&layout=split#holdout) · [Five runs](https://lsyhub.github.io/HelioField/?lang=en#runs) · [Methods](METHODS.md) · [中文](README.md)
+[![checks](https://github.com/seership/Prominence3D/actions/workflows/checks.yml/badge.svg)](https://github.com/seership/Prominence3D/actions/workflows/checks.yml)
+**[Rotate the 3D model](https://seership.github.io/Prominence3D/?lang=en)** · [Compare observation and prediction](https://seership.github.io/Prominence3D/?lang=en&layout=split#holdout) · [Five runs](https://seership.github.io/Prominence3D/?lang=en#runs) · [Methods](METHODS.md) · [中文](README.md)
 
 Three spacecraft observed the same prominence eruption on 7 March 2023 at 304 Å. How much of the third image can we recover from the other two?
 
 <p align="center">
-  <a href="https://lsyhub.github.io/HelioField/?lang=en"><img src="results/orbit.gif" width="512" alt="An orbit around two reconstructed branches of solar emission"></a>
+  <a href="https://seership.github.io/Prominence3D/?lang=en"><img src="results/orbit.gif" width="512" alt="An orbit around two reconstructed branches of solar emission"></a>
 </p>
 
 The animation rotates around a **three-camera** reconstruction at one observation time. The gold and cyan components contribute 57.8% and 21.8% of the estimated total emission. Their maximum heights above the photosphere are about 140 and 133 Mm. These are model estimates. A sparse set of projections does not uniquely determine the 3D structure.
 
-[Inspect the cyan branch as a mesh](https://lsyhub.github.io/HelioField/?lang=en&mode=mesh&b=2&az=24&el=17) or rotate both surfaces. Drag or use the arrow keys to change the viewing angle. The link button copies the current view, seed, cutoff and comparison settings.
+[Inspect the cyan branch as a mesh](https://seership.github.io/Prominence3D/?lang=en&mode=mesh&b=2&az=24&el=17) or rotate both surfaces. Drag or use the arrow keys to change the viewing angle. The link button copies the current view, seed, cutoff and comparison settings.
 
 ## A blind test on the third camera
 
@@ -23,7 +23,7 @@ The first two panels use the same intensity mapping. Teal marks overlap, pink ma
 
 ## Does the gain repeat?
 
-Five runs share the same eruption, support, split and budget of 1,600 Adam steps. Seeds change initialization, ray sampling and integration jitter. The [interactive comparison](https://lsyhub.github.io/HelioField/?lang=en#runs) reports every run at all three thresholds.
+Five runs share the same eruption, support, split and budget of 1,600 Adam steps. Seeds change initialization, ray sampling and integration jitter. The [interactive comparison](https://seership.github.io/Prominence3D/?lang=en#runs) reports every run at all three thresholds.
 
 | Metric | Five-run mean | Sample SD | Range |
 | --- | ---: | ---: | ---: |
@@ -55,4 +55,4 @@ The [ray traversal](heliofield/rays.py), [neural field](heliofield/field.py), [t
 
 ## Acknowledgements
 
-Observations courtesy of [NASA/SDO and the AIA science team](https://sdo.gsfc.nasa.gov/data/rules.php), [STEREO/SECCHI and NRL](https://stereo-ssc.nascom.nasa.gov/) and [Solar Orbiter/EUI](https://doi.org/10.24414/djgv-ff95). Solar Orbiter is an ESA and NASA mission. See [Rochus et al. (2020)](https://doi.org/10.1051/0004-6361/201936663) for the EUI instrument and [Jarolim et al., SuNeRF](https://arxiv.org/abs/2401.16388) for related work on solar neural fields. HelioField models local optically thin excess emission and does not forecast CME trajectories.
+Observations courtesy of [NASA/SDO and the AIA science team](https://sdo.gsfc.nasa.gov/data/rules.php), [STEREO/SECCHI and NRL](https://stereo-ssc.nascom.nasa.gov/) and [Solar Orbiter/EUI](https://doi.org/10.24414/djgv-ff95). Solar Orbiter is an ESA and NASA mission. See [Rochus et al. (2020)](https://doi.org/10.1051/0004-6361/201936663) for the EUI instrument and [Jarolim et al., SuNeRF](https://arxiv.org/abs/2401.16388) for related work on solar neural fields. Prominence3D models local optically thin excess emission and does not forecast CME trajectories.

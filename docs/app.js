@@ -3,13 +3,109 @@
 const byId = id => document.getElementById(id);
 const options = new URLSearchParams(location.search);
 const labels = [...document.querySelectorAll("[data-en]")].map(el => [el, el.textContent]);
+const imageLabels = [...document.querySelectorAll("[data-alt-en]")].map(el => [el, el.alt]);
 let english = (options.get("lang") || navigator.language).startsWith("en");
-const t = (zh,en) => english ? en : zh;
+const t = (zh, en) => english ? en : zh;
 const signed = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
-const percent = v => (v*100).toFixed(1)+"%";
-const {runs,geometry} = experiment;
-const baseline = geometry[0] / geometry.reduce((a,b) => a+b);
-const levels = ["85","90","95"];
+const percent = v => (v * 100).toFixed(1) + "%";
+
+// ---------- theme & header metrics ----------
+const getTheme = () => document.documentElement.dataset.theme === "light" ? "light" : "dark";
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("hf.theme", theme); } catch (e) {}
+  stage.redraw();
+}
+
+function updateBarHeight() {
+  const h = Math.ceil(byId("topbar").getBoundingClientRect().height);
+  if (h > 0) document.documentElement.style.setProperty("--bar-h", h + "px");
+}
+
+// ---------- right floating control panel ----------
+const menuBtn = byId("menuBtn");
+function isPanelOpen() {
+  return !document.documentElement.classList.contains("panel-closed");
+}
+function setPanelOpen(open) {
+  document.documentElement.classList.toggle("panel-closed", !open);
+  menuBtn.setAttribute("aria-expanded", String(open));
+  stage.redraw();
+}
+menuBtn.setAttribute("aria-expanded", String(isPanelOpen()));
+menuBtn.onclick = () => setPanelOpen(!isPanelOpen());
+
+// ---------- left floating companion panel ----------
+const sidePanel = byId("sidePanel");
+const sideToggle = byId("sidePanelToggle");
+let userClosedArcObs = false;
+
+function setSidePanel(open) {
+  const is3D = currentTab === "field" || currentTab === "north-arc";
+  const show = Boolean(open) && is3D;
+  sidePanel.hidden = !show;
+  sideToggle.checked = show;
+  byId("sideArcObs").hidden = currentTab !== "north-arc";
+  byId("sideQuickAia").hidden = currentTab !== "field";
+  byId("spOpenFull").hidden = currentTab !== "field";
+  byId("spTitle").textContent = currentTab === "north-arc"
+    ? t("双视角观测对照", "Two-view observations")
+    : t("70 分钟 AIA 演进", "70-min AIA strip");
+  stage.redraw();
+}
+
+sideToggle.onchange = () => {
+  if (currentTab === "north-arc" && !sideToggle.checked) userClosedArcObs = true;
+  setSidePanel(sideToggle.checked);
+};
+byId("spClose").onclick = () => {
+  if (currentTab === "north-arc") userClosedArcObs = true;
+  setSidePanel(false);
+};
+byId("openEvolutionBtn").onclick = () => setTab("evolution");
+byId("spOpenFull").onclick = e => { e.preventDefault(); setTab("evolution"); };
+
+// ---------- toast & share ----------
+let toastTimer;
+function showToast(msg) {
+  const toast = byId("toast");
+  toast.textContent = msg;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+}
+
+async function share(camera) {
+  const link = new URL(location.protocol.startsWith("http") ? location.origin + location.pathname : "https://seership.github.io/Prominence3D/");
+  link.search = new URLSearchParams({
+    tab: currentTab,
+    theme: getTheme(),
+    lang: t("zh", "en"),
+    ...camera,
+    seed: selected.seed,
+    level,
+    compare: errors ? "error" : "light",
+    layout: split ? "split" : "pair",
+    wipe: wipe.value
+  });
+  const url = link.toString();
+  const out = byId("shareOut");
+  out.value = url;
+  out.hidden = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(t("已复制当前视角链接", "View link copied to clipboard"));
+  } catch {
+    out.select();
+    showToast(t("链接已生成，可手动复制", "Link ready to copy below"));
+  }
+}
+
+// ---------- validation (5 runs + EUVI holdout comparator) ----------
+const {runs, geometry} = experiment;
+const baseline = geometry[0] / geometry.reduce((a, b) => a + b);
+const levels = ["85", "90", "95"];
 let level = levels.includes(options.get("level")) ? options.get("level") : "90";
 let selected = runs.find(r => r.seed === Number(options.get("seed"))) || runs.find(r => r.seed === 304);
 let errors = options.get("compare") === "error";
@@ -17,26 +113,10 @@ let split = options.get("layout") === "split";
 const wipe = byId("wipe");
 if (options.has("wipe")) wipe.value = options.get("wipe");
 const comparison = byId("comparison");
-let toastTimer;
-
-async function share(camera) {
-  const link = new URL("https://lsyhub.github.io/HelioField/");
-  link.search = new URLSearchParams({...camera,lang:t("zh","en"),seed:selected.seed,level,
-    compare:errors?"error":"light",layout:split?"split":"pair",wipe:wipe.value});
-  try {
-    await navigator.clipboard.writeText(link.toString());
-    const toast = byId("toast");
-    toast.textContent = t("已复制当前视角和实验设置","View and experiment settings copied");
-    toast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {toast.hidden = true;}, 2200);
-  } catch {
-    prompt(t("复制当前视图链接","Copy this view link"),link.toString());
-  }
-}
 
 function control(parent, label, key, value, action) {
   const b = document.createElement("button");
+  b.type = "button";
   b.textContent = label;
   b.dataset[key] = value;
   b.onclick = action;
@@ -45,122 +125,247 @@ function control(parent, label, key, value, action) {
 
 for (const bar of document.querySelectorAll(".levels")) {
   for (const fraction of levels) {
-    control(bar,fraction+"%","fraction",fraction,() => {
+    control(bar, fraction + "%", "fraction", fraction, () => {
       level = fraction;
       errors = true;
-      update();
+      updateValidation();
     });
   }
 }
 for (const run of runs) {
-  control(byId("seeds"),run.seed,"seed",run.seed,() => {selected = run; update();});
+  control(byId("seeds"), run.seed, "seed", run.seed, () => {
+    selected = run;
+    updateValidation();
+  });
 }
 document.querySelectorAll("[data-compare]").forEach(b => b.onclick = () => {
   errors = b.dataset.compare === "error";
-  update();
+  updateValidation();
 });
-byId("layout").onclick = () => {split = !split; update();};
-wipe.oninput = () => comparison.style.setProperty("--split",wipe.value+"%");
+byId("layout").onclick = () => { split = !split; updateValidation(); };
+wipe.oninput = () => comparison.style.setProperty("--split", wipe.value + "%");
 wipe.oninput();
 
-function panel(el, source, index, columns, label) {
-  el.style.setProperty("--src", "url("+source+")");
-  el.style.setProperty("--cols",columns*100+"%");
-  el.style.setProperty("--pos",index*100/(columns-1)+"%");
-  el.setAttribute("role","img");
-  el.setAttribute("aria-label",label);
+function panelImage(el, source, index, columns, label) {
+  el.style.setProperty("--src", "url(" + source + ")");
+  el.style.setProperty("--cols", columns * 100 + "%");
+  el.style.setProperty("--pos", index * 100 / (columns - 1) + "%");
+  el.setAttribute("role", "img");
+  el.setAttribute("aria-label", label);
   el.nextElementSibling.textContent = label;
 }
 
 function compare() {
   const main = selected.seed === 304;
-  const file = main ? "comparison.webp" : "seed-"+selected.seed+".webp";
+  const file = main ? "comparison.webp" : "seed-" + selected.seed + ".webp";
   const index = levels.indexOf(level);
-  comparison.classList.toggle("split",split);
-  comparison.classList.toggle("error",errors);
-  byId("layout").textContent = split ? t("并排查看","Side by side") : t("拖动对比","Drag to compare");
-  wipe.setAttribute("aria-label",t("拖动分隔线","Image divider"));
+  comparison.classList.toggle("split", split);
+  comparison.classList.toggle("error", errors);
+  byId("layout").textContent = split ? t("并排查看", "Side by side") : t("拖动对比", "Drag to compare");
+  wipe.setAttribute("aria-label", t("拖动分隔线", "Image divider"));
   byId("error-legend").hidden = !errors;
   byId("light-legend").hidden = errors;
-  panel(byId("before"),"comparison.webp",errors ? 2 : 0,6,
-    errors ? t("几何基线","Geometry") : t("EUVI 观测","EUVI observation"));
-  panel(byId("after"),file,errors ? (main ? 3 : 1)+index : (main ? 1 : 0),main ? 6 : 4,
-    errors ? t("发射主体 ","Core ")+level+"%" : t("双视角预测","Prediction"));
+  panelImage(byId("before"), "comparison.webp", errors ? 2 : 0, 6,
+    errors ? t("几何基线", "Geometry") : t("EUVI 观测", "EUVI observation"));
+  panelImage(byId("after"), file, errors ? (main ? 3 : 1) + index : (main ? 1 : 0), main ? 6 : 4,
+    errors ? t("发射主体 ", "Core ") + level + "%" : t("双视角预测", "Prediction"));
 }
 
-const maxDelta = Math.max(...runs.flatMap(r => Object.values(r.iou).map(s => Math.abs(s-baseline))));
+const maxDelta = Math.max(...runs.flatMap(r => Object.values(r.iou).map(s => Math.abs(s - baseline))));
 const rows = runs.map(run => {
   const row = document.createElement("button");
+  row.type = "button";
   row.className = "row";
-  row.innerHTML = '<span></span><span></span><span></span><span class="difference"><i class="track"><i></i></i><span></span></span><span></span><span>↗</span>';
+  row.innerHTML = '<span></span><span></span><span></span><span class="difference"><i class="track"><i></i></i><span></span></span><span></span><span>↓</span>';
   row.children[0].textContent = run.seed;
   row.children[1].textContent = run.step;
   row.children[4].textContent = run.auc.toFixed(4);
   row.onclick = () => {
     selected = run;
     errors = true;
-    update();
-    byId("holdout").scrollIntoView();
-    byId("seeds").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    updateValidation();
+    byId("holdout").scrollIntoView({behavior: "smooth", block: "nearest"});
   };
   byId("rows").append(row);
   return row;
 });
 
-function update() {
-  document.querySelectorAll("[data-seed]").forEach(b =>
-    b.setAttribute("aria-pressed", +b.dataset.seed === selected.seed));
-  document.querySelectorAll("[data-fraction]").forEach(b =>
-    b.setAttribute("aria-pressed",b.dataset.fraction === level));
-  document.querySelectorAll("[data-compare]").forEach(b =>
-    b.setAttribute("aria-pressed",errors === (b.dataset.compare === "error")));
+function updateValidation() {
+  document.querySelectorAll("[data-seed]").forEach(b => {
+    const on = +b.dataset.seed === selected.seed;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  });
+  document.querySelectorAll("[data-fraction]").forEach(b => {
+    const on = b.dataset.fraction === level;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  });
+  document.querySelectorAll("[data-compare]").forEach(b => {
+    const on = errors === (b.dataset.compare === "error");
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+  });
   compare();
-  const [tp,fp,fn] = selected.counts[level];
+  const [tp, fp, fn] = selected.counts[level];
   const iou = selected.iou[level];
-  const gain = 100*(iou-baseline);
+  const gain = 100 * (iou - baseline);
   const scores = runs.map(r => r.iou[level]);
-  const mean = scores.reduce((a,b) => a+b)/scores.length;
-  const sd = Math.sqrt(scores.reduce((sum,s) => sum+(s-mean)**2,0)/(scores.length-1));
-  const wins = scores.filter(v => v>baseline).length;
-  byId("mean").textContent = mean.toFixed(4)+" ± "+sd.toFixed(4);
+  const mean = scores.reduce((a, b) => a + b) / scores.length;
+  const sd = Math.sqrt(scores.reduce((sum, s) => sum + (s - mean) ** 2, 0) / (scores.length - 1));
+  const wins = scores.filter(v => v > baseline).length;
+  byId("mean").textContent = mean.toFixed(4) + " ± " + sd.toFixed(4);
   byId("average").textContent = mean.toFixed(4);
-  byId("wins").textContent = wins+" / "+scores.length;
+  byId("wins").textContent = wins + " / " + scores.length;
   byId("baseline").textContent = baseline.toFixed(4);
-  byId("base").textContent = t("几何基线 ","Geometry ")+baseline.toFixed(4);
+  byId("base").textContent = t("几何基线 ", "Geometry ") + baseline.toFixed(4);
   byId("score").textContent = iou.toFixed(4);
-  byId("gain").className = gain>=0 ? "positive":"negative";
-  byId("gain").textContent = signed(gain)+t(" 个百分点"," pp vs geometry");
-  byId("precision").textContent = percent(tp/(tp+fp));
-  byId("recall").textContent = percent(tp/(tp+fn));
+  byId("gain").className = "mono " + (gain >= 0 ? "positive" : "negative");
+  byId("gain").textContent = signed(gain) + t(" 个百分点", " pp vs geometry");
+  byId("precision").textContent = percent(tp / (tp + fp));
+  byId("recall").textContent = percent(tp / (tp + fn));
   byId("auc").textContent = selected.auc.toFixed(4);
   byId("tradeoff").textContent = t(
-    "种子 "+selected.seed+" 在 "+level+"% 档命中 "+tp+" 个目标像素。与几何基线相比，误报减少 "+(geometry[1]-fp)+" 个，漏检增加 "+(fn-geometry[2])+" 个。",
-    "Seed "+selected.seed+" at "+level+"% finds "+tp+" target pixels. It produces "+(geometry[1]-fp)+" fewer false positives and misses "+(fn-geometry[2])+" more pixels than geometry alone."
+    "种子 " + selected.seed + " 在 " + level + "% 档命中 " + tp + " 个目标像素。与几何基线相比，误报减少 " + (geometry[1] - fp) + " 个，漏检增加 " + (fn - geometry[2]) + " 个。",
+    "Seed " + selected.seed + " at " + level + "% finds " + tp + " target pixels. It produces " + (geometry[1] - fp) + " fewer false positives and misses " + (fn - geometry[2]) + " more pixels than geometry alone."
   );
-  byId("check-runs").textContent = t("五次中有 "+wins+" 次超过基线，查看全部结果 ↓",wins+" of 5 runs beat geometry. Compare all runs ↓");
   rows.forEach((row, i) => {
-    const diff = scores[i]-baseline;
+    const diff = scores[i] - baseline;
     const cell = row.children[3];
-    row.setAttribute("aria-pressed",runs[i].seed === selected.seed);
+    row.setAttribute("aria-pressed", runs[i].seed === selected.seed);
     row.children[2].textContent = scores[i].toFixed(4);
-    cell.classList.toggle("positive",diff>=0);
-    cell.classList.toggle("negative",diff<0);
-    cell.lastElementChild.textContent = signed(diff*100);
-    const width = 50*Math.abs(diff)/maxDelta;
+    cell.classList.toggle("positive", diff >= 0);
+    cell.classList.toggle("negative", diff < 0);
+    cell.lastElementChild.textContent = signed(diff * 100);
+    const width = 50 * Math.abs(diff) / maxDelta;
     const bar = cell.firstElementChild.firstElementChild;
-    bar.style.width = width+"%";
-    bar.style.left = (diff<0 ? 50-width : 50)+"%";
+    bar.style.width = width + "%";
+    bar.style.left = (diff < 0 ? 50 - width : 50) + "%";
   });
 }
 
-const syncViewer = setupViewer({byId,t,options,share});
+// ---------- image lightbox dialog ----------
+const imgZoom = byId("imgZoom");
+document.querySelectorAll(".obs-card").forEach(card => {
+  card.onclick = () => {
+    const [zhTitle, enTitle] = card.dataset.zoomTitle.split("|");
+    const img = card.querySelector("img");
+    byId("zoomTitle").textContent = t(zhTitle, enTitle);
+    byId("zoomImg").src = card.dataset.zoomSrc;
+    byId("zoomImg").alt = img.alt;
+    byId("zoomNote").textContent = img.alt;
+    imgZoom.showModal();
+  };
+});
+byId("zoomClose").onclick = () => imgZoom.close();
+imgZoom.onclick = e => { if (e.target === imgZoom) imgZoom.close(); };
+
+// ---------- setup 3D stage & evolution player ----------
+const stage = setupStage({byId, t, options, share, getTheme});
+const evolution = setupEvolution({byId, t});
+
+// ---------- tabs & event switcher ----------
+const validTabs = ["field", "north-arc", "evolution", "validation"];
+let currentTab = "field";
+
+function resolveInitialTab() {
+  const fromQuery = options.get("tab");
+  if (validTabs.includes(fromQuery)) return fromQuery;
+  const h = location.hash.replace(/^#/, "");
+  if (h === "runs" || h === "holdout") return "validation";
+  if (validTabs.includes(h)) return h;
+  return "field";
+}
+
+function setTab(tab, updateHash = true) {
+  if (!validTabs.includes(tab)) tab = "field";
+  currentTab = tab;
+  const is3D = tab === "field" || tab === "north-arc";
+
+  document.body.classList.toggle("page-mode", !is3D);
+  byId("view").hidden = !is3D;
+  byId("stageControls").hidden = !is3D;
+  byId("legend").hidden = !is3D;
+  byId("stageCredits").hidden = !is3D;
+  byId("page-evolution").hidden = tab !== "evolution";
+  byId("page-validation").hidden = tab !== "validation";
+  byId("shareOut").hidden = true;
+
+  document.querySelectorAll(".sitenav a[data-tab]").forEach(a => {
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+
+  if (is3D) {
+    evolution.pause();
+    stage.setEvent(tab);
+    stage.setActive(true);
+    byId("sidePanelLabel").textContent = tab === "north-arc"
+      ? t("双视角观测对照", "Two-view observations")
+      : t("70 分钟演进小窗", "70-min AIA strip");
+    if (tab === "north-arc") {
+      setSidePanel(!userClosedArcObs && window.innerWidth > 900);
+    } else {
+      setSidePanel(false);
+    }
+  } else {
+    stage.setActive(false);
+    setSidePanel(false);
+    if (tab !== "evolution") evolution.pause();
+  }
+
+  if (updateHash && location.hash !== "#" + tab) {
+    try {
+      history.replaceState(null, "", location.pathname + location.search + "#" + tab);
+    } catch {
+      location.hash = tab;
+    }
+  }
+  updateBarHeight();
+  if (is3D) stage.redraw();
+}
+
+document.querySelectorAll(".sitenav a[data-tab]").forEach(a => {
+  a.onclick = e => {
+    e.preventDefault();
+    setTab(a.dataset.tab);
+  };
+});
+document.querySelectorAll("[data-goto]").forEach(el => {
+  el.onclick = e => {
+    e.preventDefault();
+    setTab(el.dataset.goto);
+  };
+});
+
+function toggleEvent() {
+  setTab(currentTab === "north-arc" ? "field" : "north-arc");
+}
+byId("prevEvent").onclick = toggleEvent;
+byId("nextEvent").onclick = toggleEvent;
+byId("eventDate").onclick = toggleEvent;
+
+// ---------- i18n ----------
 function translate() {
-  document.documentElement.lang = t("zh-CN","en");
-  document.title = t("HelioField · 日珥喷发的三维重建","HelioField · A solar eruption in three dimensions");
-  byId("language").textContent = t("English","中文");
-  for (const [element,zh] of labels) element.textContent = t(zh,element.dataset.en);
-  syncViewer();
-  update();
+  document.documentElement.lang = t("zh-CN", "en");
+  document.title = t("Prominence3D · 日珥喷发的三维重建", "Prominence3D · A solar eruption in three dimensions");
+  byId("language").textContent = t("English", "中文");
+  for (const [element, zh] of labels) element.textContent = t(zh, element.dataset.en);
+  for (const [element, zh] of imageLabels) element.alt = t(zh, element.dataset.altEn);
+  document.querySelectorAll("[data-tip]").forEach(el => {
+    const tip = el.dataset.tip.split("|")[t(0, 1)];
+    el.title = tip;
+    el.setAttribute("aria-label", tip);
+  });
+  byId("sidePanelLabel").textContent = currentTab === "north-arc"
+    ? t("双视角观测对照", "Two-view observations")
+    : t("70 分钟演进小窗", "70-min AIA strip");
+  byId("spTitle").textContent = currentTab === "north-arc"
+    ? t("双视角观测对照", "Two-view observations")
+    : t("70 分钟 AIA 演进", "70-min AIA strip");
+  stage.sync();
+  evolution.sync();
+  updateValidation();
 }
 
 byId("language").onclick = () => {
@@ -168,17 +373,65 @@ byId("language").onclick = () => {
   translate();
   if (location.protocol.startsWith("http")) {
     const next = new URL(location.href);
-    next.searchParams.set("lang", t("zh","en"));
-    history.replaceState(null,"",next);
+    next.searchParams.set("lang", t("zh", "en"));
+    history.replaceState(null, "", next);
   }
 };
-const nav = [...document.querySelectorAll("nav a")];
-function markSection() {
-  const bottom = window.scrollY+innerHeight >= document.documentElement.scrollHeight-2;
-  const current = bottom ? nav.at(-1) :
-    nav.filter(a => document.querySelector(a.hash).getBoundingClientRect().top < innerHeight*0.36).at(-1) || nav[0];
-  nav.forEach(a => a.classList.toggle("active",a===current));
-}
-window.addEventListener("scroll",markSection,{passive:true});
+
+byId("themeToggle").onclick = () => setTheme(getTheme() === "light" ? "dark" : "light");
+
+// ---------- keyboard shortcuts ----------
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+  if (e.key === "l" || e.key === "L") {
+    if (currentTab === "field" || currentTab === "north-arc") {
+      e.preventDefault();
+      setPanelOpen(!isPanelOpen());
+    }
+  } else if (e.key === "h" || e.key === "H") {
+    if (currentTab === "field" || currentTab === "north-arc") {
+      e.preventDefault();
+      stage.reset();
+    }
+  } else if (e.key === " ") {
+    if (currentTab === "field" || currentTab === "north-arc") {
+      e.preventDefault();
+      stage.togglePlay();
+    } else if (currentTab === "evolution") {
+      e.preventDefault();
+      evolution.togglePlay();
+    }
+  } else if (e.key === "1") {
+    setTab("field");
+  } else if (e.key === "2") {
+    setTab("north-arc");
+  } else if (e.key === "3") {
+    setTab("evolution");
+  } else if (e.key === "4") {
+    setTab("validation");
+  }
+});
+
+window.addEventListener("hashchange", () => setTab(resolveInitialTab(), false));
+
+// ---------- bootstrap ----------
+new ResizeObserver(() => {
+  updateBarHeight();
+  stage.redraw();
+}).observe(byId("topbar"));
+
+// The scale bar changes width with the camera, even at a fixed viewport size.
+const legend = byId("legend");
+const credits = byId("stageCredits");
+const footerObserver = new ResizeObserver(() => {
+  const fits = legend.getBoundingClientRect().right + 12 <= credits.getBoundingClientRect().left;
+  credits.style.visibility = fits ? "" : "hidden";
+});
+for (const el of [legend, credits, document.documentElement]) footerObserver.observe(el);
+
+updateBarHeight();
+setTab(resolveInitialTab(), false);
 translate();
-markSection();

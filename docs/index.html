@@ -3,116 +3,400 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>HelioField · 日珥喷发的三维重建</title>
-  <meta name="description" content="Rotate a solar prominence reconstructed from three spacecraft. Check a held-out EUVI view across five real PyTorch fits.">
-  <meta property="og:title" content="HelioField · A solar eruption in three dimensions">
-  <meta property="og:description" content="Explore the March 7, 2023 solar prominence. Compare predictions with the view from a third spacecraft.">
-  <meta property="og:image" content="https://raw.githubusercontent.com/lsyhub/HelioField/main/results/euvi.png">
-  <meta property="og:url" content="https://lsyhub.github.io/HelioField/">
-  <meta name="theme-color" content="#070d15">
-  <link rel="icon" href="mark.svg">
-  <link rel="stylesheet" href="style.css?v=3">
+  <meta name="color-scheme" content="dark light">
+  <title>Prominence3D · 日珥喷发的三维重建</title>
+  <meta name="description" content="Explore two solar prominences in 3D and follow the March 2023 eruption over 70 minutes in 118 SDO/AIA observations.">
+  <meta property="og:title" content="Prominence3D · A solar eruption in three dimensions">
+  <meta property="og:description" content="Explore the March 2023 solar prominence in 3D and see how a second reconstruction reproduces the September 2022 north arc.">
+  <meta property="og:image" content="https://raw.githubusercontent.com/seership/Prominence3D/main/results/euvi.png">
+  <meta property="og:url" content="https://seership.github.io/Prominence3D/">
+  <meta name="theme-color" content="#080b14" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="mark.svg?v=2" type="image/svg+xml" sizes="any">
+  <script>
+    // Apply theme and initial panel state before first paint to prevent flashes.
+    (() => {
+      const q = new URLSearchParams(location.search), h = document.documentElement;
+      let theme = q.get("theme");
+      if (theme !== "light" && theme !== "dark") {
+        try { theme = localStorage.getItem("hf.theme"); } catch (e) {}
+      }
+      if (theme !== "light" && theme !== "dark") {
+        theme = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      h.dataset.theme = theme;
+      let folded = q.get("panel") === "0";
+      if (q.get("panel") !== "1" && matchMedia("(max-width: 760px)").matches) folded = true;
+      if (folded) h.classList.add("panel-closed");
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css?v=10">
   <script defer src="metrics.js?v=3"></script>
   <script defer src="surfaces.js?v=3"></script>
-  <script defer src="renderer.js?v=3"></script>
-  <script defer src="viewer.js?v=3"></script>
-  <script defer src="app.js?v=3"></script>
+  <script defer src="north-arc-surfaces.js"></script>
+  <script defer src="renderer.js?v=6"></script>
+  <script defer src="viewer.js?v=10"></script>
+  <script defer src="app.js?v=9"></script>
 </head>
 <body>
   <svg id="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
-    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
-    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-7V4m0 6h6"/></symbol>
-    <symbol id="i-share" viewBox="0 0 24 24"><path d="m9 15 6-6M8 10l-3 3a4.24 4.24 0 1 0 6 6l3-3m-4-8 3-3a4.24 4.24 0 1 1 6 6l-3 3"/></symbol>
-    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14 0 3-3-3-3"/></symbol>
+    <!-- The projection atlas encodes gold in red and cyan in blue. On paper,
+         use those channels as inks and deepen the cores with green cubed.
+         Map the WebP background (~6, 11, 19) to white for multiply blending. -->
+    <filter id="flux-paper" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+      <feComponentTransfer>
+        <feFuncG type="gamma" amplitude="1" exponent="3" offset="0"/>
+      </feComponentTransfer>
+      <feColorMatrix type="matrix" values="
+          0.145 -0.065 -1.04  0 1.077
+         -0.33  -0.445 -0.165 0 1.025
+         -0.83  -0.19   0.08  0 1.017
+          0      0      0     1 0"/>
+    </filter>
+    <!-- Both heat maps run from black through red to yellow. Use the same
+         red/green transfer for each observation, its fit and their scale. -->
+    <filter id="heat-paper" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+          0    -0.64 0 0 1
+         -0.61 -0.30 0 0 0.992
+         -0.86  0.11 0 0 0.973
+          0     0    0 1 0"/>
+    </filter>
+    <!-- Map the four colors in figures.confusion to --card, --mint, --pink, --blue. -->
+    <filter id="errors-paper" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="
+          0.2599 -0.7835 -0.6566 0 1.1861
+         -0.8032 -0.0906 -0.2610 0 1.0881
+         -0.6942 -1.1080  0.7815 0 0.9948
+          0       0       0      1 0"/>
+    </filter>
     <symbol id="i-in" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="i-split" viewBox="0 0 24 24"><path d="m6 8-4 4 4 4m12-8 4 4-4 4M12 3v18"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14 0 3-3-3-3"/></symbol>
   </svg>
-  <header>
-    <div class="shell top">
-      <a class="brand" href="#field"><img src="mark.svg" width="34" height="34" alt="">HelioField</a>
-      <nav aria-label="Sections">
-        <a href="#field" class="active" data-en="3D field">三维重建</a>
-        <a href="#holdout" data-en="Held-out view">视角验证</a>
-        <a href="#runs" data-en="Five runs">重复训练</a>
-      </nav>
-      <div class="links">
-        <button id="language">English</button>
-        <a class="github" href="https://github.com/lsyhub/HelioField"><svg><use href="#i-code"/></svg>GitHub ↗</a>
-      </div>
+
+  <!-- Fixed 3D viewport (full-bleed on 3D tabs) -->
+  <div id="view" role="region" aria-label="3D solar prominence viewer">
+    <div id="scene" tabindex="0" role="group" aria-label="3D model">
+      <canvas id="model" aria-hidden="true"></canvas>
+      <div id="orbit" hidden></div>
+      <span class="tag" id="tag1"><i class="dot b1"></i>01</span>
+      <span class="tag" id="tag2"><i class="dot b2"></i>02</span>
+      <span class="hint" id="hint"><svg><use href="#i-move"/></svg><span></span></span>
     </div>
-  </header>
-  <main>
-    <div class="hero">
-      <section class="shell hero-inner" id="field">
-        <div class="intro">
-          <div class="mono eyebrow"><i></i> 2023.03.07 &nbsp; / &nbsp; 304 Å &nbsp; / &nbsp; PYTORCH</div>
-          <h1><span data-en="A solar eruption">日珥喷发的</span><span data-en="in three dimensions">三维神经场重建</span></h1>
-          <p class="lead" data-en="Three spacecraft captured the same eruption. We fit a neural field by integrating emission along each line of sight. Two branches emerge in 3D.">三颗卫星拍到了同一次日珥喷发。模型沿每条视线积分，用观测到的亮度变化拟合三维发射场，分辨出两条走向不同的分支。</p>
-        </div>
-        <div class="details">
-          <div class="branch-head"><span data-en="Estimated peak height">估计最大高度</span><span data-en="Select to isolate">点击单独查看</span></div>
-          <div class="branch-list">
-            <button data-branch="1"><span><i class="dot gold"></i><span data-en="Branch 01">分支 01</span></span><strong>139.95 <small>Mm</small></strong><span class="contrib" data-en="57.8% of emission">占总发射量 57.8%</span></button>
-            <button data-branch="2"><span><i class="dot ice"></i><span data-en="Branch 02">分支 02</span></span><strong>132.97 <small>Mm</small></strong><span class="contrib" data-en="21.8% of emission">占总发射量 21.8%</span></button>
-          </div>
-          <p class="micro" data-en="Height above the photosphere. 1 Mm = 1,000 km.">高度从光球表面算起。1 Mm 等于 1,000 千米。</p>
-          <div class="actions">
-            <a class="cta" href="#holdout"><span data-en="Test the third view">检验第三个视角</span> ↓</a>
-            <a class="method" href="https://github.com/lsyhub/HelioField/blob/main/METHODS.md" data-en="Methods ↗">方法说明 ↗</a>
-          </div>
-        </div>
-        <figure class="viewer" id="viewer">
-          <div class="view-top">
-            <div class="segmented modes" role="group" aria-label="Rendering">
-              <button data-mode="surface" data-en="Surface">三维表面</button>
-              <button data-mode="mesh" data-en="Mesh">网格</button>
-              <button data-mode="flux" data-en="Emission">发射投影</button>
-            </div>
-            <button class="icon" id="expand" data-tip="全屏查看|Expand"><svg><use href="#i-expand"/></svg></button>
-          </div>
-          <div id="scene" tabindex="0" role="group" aria-label="3D model">
-            <canvas id="model" aria-hidden="true"></canvas>
-            <div id="orbit" hidden></div>
-            <span class="tag" id="tag1">01</span><span class="tag" id="tag2">02</span>
-            <div id="zoom">
-              <button class="icon" id="plus" data-tip="放大|Zoom in"><svg><use href="#i-in"/></svg></button>
-              <button class="icon" id="minus" data-tip="缩小|Zoom out"><svg><use href="#i-out"/></svg></button>
-            </div>
-            <span class="scale mono">50 Mm</span>
-            <span class="hint" id="hint"><svg><use href="#i-move"/></svg><span></span></span>
-            <span id="pose" class="mono"></span>
-          </div>
-          <div class="view-bottom">
-            <button class="icon" id="play"><svg viewBox="0 0 24 24"><path id="play-icon"/></svg></button>
-            <input type="range" min="0" max="359" value="0" aria-label="Azimuth" id="angle">
-            <output id="degrees" for="angle">000°</output>
-            <button class="icon" id="reset" data-tip="复位|Reset"><svg><use href="#i-rotate"/></svg></button>
-            <button class="icon" id="share" data-tip="复制当前视图链接|Copy view link"><svg><use href="#i-share"/></svg></button>
-          </div>
-          <figcaption>
-            <span id="view-note"></span>
-            <div class="mini-branches"><button data-branch="0" data-en="Both">全部</button><button data-branch="1"><i class="dot gold"></i> 01</button><button data-branch="2"><i class="dot ice"></i> 02</button></div>
-          </figcaption>
-        </figure>
-      </section>
+  </div>
+
+  <!-- Top workstation bar + second-row sitenav -->
+  <header class="bar" id="topbar">
+    <div class="brand">
+      <img src="mark.svg?v=2" width="38" height="38" alt="">
+      <h1>Prominence3D</h1>
+      <span data-en="3D solar prominence neural field">日珥喷发的三维神经场重建</span>
     </div>
 
-    <section class="shell section" id="holdout">
-      <div class="mono eyebrow">01 &nbsp; / &nbsp; HELD-OUT VIEW</div>
-      <h2 data-en="Can two views predict the third?">只用两个视角，能在第三个视角找到它吗？</h2>
-      <p class="lead" data-en="We trained a separate model using only AIA and EUI. EUVI was excluded from region selection, training and checkpoint selection. Compare the predicted brightness with EUVI, then switch to Errors to see where the outlines disagree.">这次只用 AIA 和 EUI 建模，EUVI 不参与区域筛选、训练或选模。先对比模型预测与 EUVI 观测的亮度，再切换到「轮廓误差」，查看哪些地方出现了误报和漏检。</p>
-      <div class="workspace">
-        <div class="inspector">
+    <div class="date" id="eventSwitcher" aria-label="Reconstructed event">
+      <button id="prevEvent" type="button" data-tip="切换事件|Switch event" aria-label="Previous event">‹</button>
+      <button id="eventDate" type="button" class="date-pill mono" title="2023-03-07 / 2022-09-23">2023-03-07</button>
+      <button id="nextEvent" type="button" data-tip="切换事件|Switch event" aria-label="Next event">›</button>
+      <span id="srcBadge" class="src" title="He II 304 Å extreme ultraviolet">304 Å</span>
+    </div>
+
+    <button id="language" class="lang-btn" type="button">English</button>
+
+    <button id="themeToggle" class="theme-toggle" type="button" data-tip="切换明暗主题|Switch theme" aria-label="Switch theme">
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+
+    <button id="menuBtn" class="menu-btn" type="button" aria-controls="panel" aria-expanded="true" data-tip="展开或收起控制面板 (L)|Toggle control panel (L)" aria-label="Toggle control panel">
+      <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    </button>
+
+    <nav class="sitenav" aria-label="Prominence3D views">
+      <a href="#field" data-tab="field" aria-current="page" data-en="3D viewer">三维重建</a>
+      <a href="#north-arc" data-tab="north-arc" data-en="North arc">日珥北弧</a>
+      <a href="#evolution" data-tab="evolution" data-en="Time series">喷发演化</a>
+      <a href="#validation" data-tab="validation" data-en="Validation">实验验证</a>
+      <a class="sitenav-help" href="https://github.com/seership/Prominence3D/blob/main/METHODS.md" target="_blank" rel="noopener" data-en="Methods">方法说明</a>
+      <a class="sitenav-fleet" href="https://github.com/seership/Prominence3D" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <!-- Floating right control panel (3D tabs) -->
+  <aside id="panel" aria-label="Layers and view">
+    <details open>
+      <summary><span data-en="Display">显示与结构</span></summary>
+      <div class="seg" role="group" aria-label="Rendering mode" id="modeSeg">
+        <button type="button" data-mode="surface" class="on" aria-pressed="true" data-en="Surface">三维表面</button>
+        <button type="button" data-mode="mesh" aria-pressed="false" data-en="Mesh">网格</button>
+        <button type="button" data-mode="flux" aria-pressed="false" data-en="Emission">发射投影</button>
+      </div>
+      <label class="branch-row">
+        <input type="checkbox" id="chkB1" checked>
+        <span class="branch-label">
+          <span><i class="key sw b1"></i><b id="lblB1" data-en="Branch 01">分支 01</b></span>
+          <small id="metaB1" class="mono">139.95 Mm · 57.8%</small>
+        </span>
+      </label>
+      <label class="branch-row">
+        <input type="checkbox" id="chkB2" checked>
+        <span class="branch-label">
+          <span><i class="key sw b2"></i><b id="lblB2" data-en="Branch 02">分支 02</b></span>
+          <small id="metaB2" class="mono">132.97 Mm · 21.8%</small>
+        </span>
+      </label>
+      <label id="tagsRow"><input type="checkbox" id="chkTags" checked> <span data-en="Branch labels (01 / 02)">分支标签 (01 / 02)</span></label>
+      <label><input type="checkbox" id="chkRings" checked> <span data-en="Reference rings &amp; HCI axes">参考轨道与 HCI 坐标轴</span></label>
+      <div id="fluxScale" hidden>
+        <span data-en="Weak">弱</span>
+        <span class="flux-ramps" aria-hidden="true"></span>
+        <span data-en="Strong">强</span>
+      </div>
+      <p class="note" id="view-note"></p>
+    </details>
+
+    <details open>
+      <summary><span data-en="View">视角与动画</span></summary>
+      <div class="seg" role="group" aria-label="Camera presets" id="presetSeg">
+        <button type="button" data-preset="default" data-en="Default">默认</button>
+        <button type="button" data-preset="side" data-en="Side">侧面</button>
+        <button type="button" data-preset="top" data-en="Top">俯视</button>
+      </div>
+      <label class="slider">
+        <span><span data-en="Azimuth">方位角</span> <output id="degrees" for="angle">024°</output></span>
+        <input type="range" id="angle" min="0" max="359" value="24" aria-label="Azimuth">
+      </label>
+      <label class="slider" id="elRow">
+        <span><span data-en="Elevation">仰角</span> <output id="elOut" for="elevation">+17°</output></span>
+        <input type="range" id="elevation" min="-90" max="90" value="17" aria-label="Elevation">
+      </label>
+      <label class="slider" id="zoomRow">
+        <span><span data-en="Zoom">缩放</span> <output id="zoomOut" for="zoomRange">1.0×</output></span>
+        <input type="range" id="zoomRange" min="0.6" max="2.5" step="0.05" value="1" aria-label="Zoom">
+      </label>
+      <label><input type="checkbox" id="play"> <span data-en="Rotate slowly">自动旋转</span></label>
+      <label><input type="checkbox" id="sidePanelToggle"> <span id="sidePanelLabel" data-en="70-min AIA strip">70 分钟演进小窗</span></label>
+    </details>
+
+    <details open>
+      <summary><span data-en="This event">本次重建</span></summary>
+      <div id="info"><dl id="eventInfo"></dl></div>
+      <p class="note" id="eventSummary"></p>
+    </details>
+
+    <details open>
+      <summary><span data-en="Save &amp; share">保存与分享</span></summary>
+      <div class="seg">
+        <button type="button" id="savePNG" data-en="Save PNG">保存 PNG</button>
+        <button type="button" id="share" data-en="Copy link">复制链接</button>
+      </div>
+      <textarea id="shareOut" readonly rows="3" aria-label="Shareable view URL" hidden></textarea>
+    </details>
+
+    <p class="panel-foot">
+      <a href="https://github.com/seership/Prominence3D/blob/main/METHODS.md" target="_blank" rel="noopener" data-en="Methods">方法说明</a> ·
+      <a href="https://github.com/seership/Prominence3D/blob/main/results/seeds.json" target="_blank" rel="noopener" data-en="Metrics">实验指标</a> ·
+      <a href="https://github.com/seership/Prominence3D" target="_blank" rel="noopener" data-en="Source">源代码</a>
+    </p>
+    <p class="panel-foot" data-en="Height above the photosphere. 1 Mm = 1,000 km.">高度从光球表面算起。1 Mm 等于 1,000 千米。</p>
+  </aside>
+
+  <!-- Floating left side panel (AIA quick strip on 2023-03-07 / Observations comparison on 2022-09-23) -->
+  <aside id="sidePanel" class="side-panel" aria-label="Companion panel" hidden>
+    <div class="sp-head">
+      <span id="spTitle" data-en="Observations">观测对照</span>
+      <a id="spOpenFull" href="#evolution" title="Open full view" aria-label="Open full view" hidden>↗</a>
+      <button id="spClose" class="icon" type="button" data-tip="关闭面板|Hide panel" aria-label="Hide panel">×</button>
+    </div>
+
+    <!-- North Arc observed vs reprojected brightening -->
+    <div id="sideArcObs" class="sp-body" hidden>
+      <p class="sp-lead" data-en="SDO and Solar Orbiter viewed the arc 165.8° apart. Click any map to zoom.">SDO 与 Solar Orbiter 相隔 165.8° 观测该弧。点击图像可放大查看。</p>
+
+      <div class="obs-group">
+        <div class="obs-head">
+          <h3>SDO / AIA</h3>
+          <span class="obs-score"><span data-en="NRMSE">NRMSE</span> <strong class="mono">0.275</strong></span>
+        </div>
+        <div class="obs-pair">
+          <figure class="obs-card" data-zoom-src="north-arc-aia-observed.webp" data-zoom-title="SDO / AIA · 观测增亮|SDO / AIA · Observed brightening">
+            <figcaption data-en="Observed">观测增亮</figcaption>
+            <img src="north-arc-aia-observed.webp" width="657" height="504" loading="lazy" alt="AIA 观测中的北弧，主要亮区位于右上方。" data-alt-en="AIA observation of the north arc, with its main bright region at upper right.">
+          </figure>
+          <figure class="obs-card" data-zoom-src="north-arc-aia-reprojected.webp" data-zoom-title="SDO / AIA · 重投影增亮|SDO / AIA · Reprojected brightening">
+            <figcaption data-en="Reprojected">重投影增亮</figcaption>
+            <img src="north-arc-aia-reprojected.webp" width="656" height="504" loading="lazy" alt="AIA 视角下重投影的北弧，右上方仍可见主要亮区。" data-alt-en="Reprojection in the AIA view, with the main bright region still at upper right.">
+          </figure>
+        </div>
+      </div>
+
+      <div class="obs-group">
+        <div class="obs-head">
+          <h3>Solar Orbiter / EUI</h3>
+          <span class="obs-score"><span data-en="NRMSE">NRMSE</span> <strong class="mono">0.290</strong></span>
+        </div>
+        <div class="obs-pair">
+          <figure class="obs-card" data-zoom-src="north-arc-eui-observed.webp" data-zoom-title="Solar Orbiter / EUI · 观测增亮|Solar Orbiter / EUI · Observed brightening">
+            <figcaption data-en="Observed">观测增亮</figcaption>
+            <img src="north-arc-eui-observed.webp" width="657" height="504" loading="lazy" alt="EUI 观测中的北弧，左侧与右下方均有亮区。" data-alt-en="EUI observation of the north arc, with bright regions on the left and lower right.">
+          </figure>
+          <figure class="obs-card" data-zoom-src="north-arc-eui-reprojected.webp" data-zoom-title="Solar Orbiter / EUI · 重投影增亮|Solar Orbiter / EUI · Reprojected brightening">
+            <figcaption data-en="Reprojected">重投影增亮</figcaption>
+            <img src="north-arc-eui-reprojected.webp" width="656" height="504" loading="lazy" alt="EUI 视角下重投影的北弧，左侧与右下方均有亮区。" data-alt-en="Reprojection in the EUI view, with bright regions on the left and lower right.">
+          </figure>
+        </div>
+      </div>
+
+      <div class="arc-scale">
+        <span data-en="Normalized brightening">归一化增亮</span>
+        <span class="mono">0</span><i aria-hidden="true"></i><span class="mono">0.85</span>
+      </div>
+      <p class="sp-hint-inline" data-en="Both views contribute to the fit. NRMSE uses held-out target pixels within each view.">两个视角均参与拟合。NRMSE 采用各视角留出的目标像元计算。</p>
+    </div>
+
+    <!-- Compact AIA 304 Å evolution strip on 2023-03-07 -->
+    <div id="sideQuickAia" class="sp-body" hidden>
+      <p class="sp-lead" data-en="70 minutes of the 2023-03-07 eruption in SDO/AIA 304 Å. 20:25 UTC is the 3D reconstruction frame.">2023-03-07 喷发的 70 分钟 SDO/AIA 304 Å 观测。20:25 UTC 为三维重建帧。</p>
+      <div class="mini-aia-preview">
+        <div id="miniAiaImg" class="mini-aia-img" role="img" aria-label="SDO/AIA 304 Å keyframe preview"></div>
+        <span class="mini-aia-stamp mono" id="miniAiaTime">20:25 UTC</span>
+      </div>
+      <p class="sp-lead" id="miniAiaDesc"></p>
+      <div id="miniAiaChips" class="seg mini-chips"></div>
+      <button type="button" id="openEvolutionBtn" class="primary full-btn" data-en="Open full 118-frame time series →">打开完整 118 帧喷发演化 →</button>
+    </div>
+  </aside>
+
+  <!-- Floating 3D zoom & reset buttons (bottom-right) -->
+  <div id="stageControls" class="stage-controls">
+    <div id="zoom" class="zoom-stack" aria-label="Zoom controls">
+      <button class="stage-btn" id="plus" type="button" data-tip="放大 (+)|Zoom in (+)" aria-label="Zoom in"><svg><use href="#i-in"/></svg></button>
+      <button class="stage-btn" id="minus" type="button" data-tip="缩小 (−)|Zoom out (−)" aria-label="Zoom out"><svg><use href="#i-out"/></svg></button>
+    </div>
+    <button id="reset" class="reset-view" type="button" data-tip="复位视角 (H)|Reset view (H)" aria-label="Reset view">
+      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Floating bottom-left legend + live scale & pose -->
+  <div id="legend" aria-label="Legend">
+    <span id="legB1"><i class="sw b1"></i><span id="legB1Text" data-en="Branch 01 · 139.95 Mm">分支 01 · 139.95 Mm</span></span>
+    <span id="legB2"><i class="sw b2"></i><span id="legB2Text" data-en="Branch 02 · 132.97 Mm">分支 02 · 132.97 Mm</span></span>
+    <span class="leg-sep" aria-hidden="true"></span>
+    <span class="scale-wrap"><span class="scale-bar" id="scaleBar"></span><span class="mono" id="scaleText">50 Mm</span></span>
+    <span id="pose" class="mono pose-readout">HCI · +17° · 1.0×</span>
+  </div>
+
+  <!-- Floating bottom-right credits -->
+  <nav class="credits" id="stageCredits" aria-label="Data credits">
+    <span>NASA/SDO · AIA</span> ·
+    <a href="https://helioviewer.org/" target="_blank" rel="noopener">Helioviewer</a> ·
+    <span>STEREO-A · EUVI</span> ·
+    <span>SolO · EUI</span> ·
+    <a href="https://github.com/seership/Prominence3D" target="_blank" rel="noopener" data-en="Source">Source</a>
+  </nav>
+
+  <!-- Secondary Page: Time series (70 minutes, 118 AIA frames) -->
+  <main id="page-evolution" class="page-view" hidden>
+    <div class="page-wrap">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow mono">2023-03-07 · SDO / AIA · 304 Å · 118 FRAMES</p>
+          <h2 data-en="70 minutes of a solar eruption">日珥喷发的 70 分钟</h2>
+          <p class="lede" data-en="Follow the rising prominence in 118 AIA observations, typically 36 seconds apart. Select any of the seven thumbnails to jump to that moment.">118 帧 AIA 实拍记录了日珥从太阳边缘升起、向外扩展的过程，多数相邻画面间隔 36 秒。点击缩略图可跳到七个关键时刻。</p>
+        </div>
+        <button type="button" class="back-3d" data-goto="field" data-en="← Back to 3D viewer">← 返回三维重建</button>
+      </div>
+
+      <div class="evo-grid">
+        <div class="card evo-stage-card">
+          <button id="aia-scene" type="button" aria-describedby="aia-description">
+            <img src="aia-304.webp" alt="" fetchpriority="low">
+            <span class="aia-stamp mono"><time id="aia-time"></time> UTC</span>
+          </button>
+        </div>
+
+        <div class="card evo-controls-card">
+          <div class="aia-note">
+            <span id="aia-index" class="mono"></span>
+            <p id="aia-description"></p>
+          </div>
+
+          <div class="transport">
+            <button id="aia-play" class="primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
+            <button id="aia-prev" class="icon-btn" type="button" data-tip="上一帧|Previous frame" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7Z"/></svg></button>
+            <input id="aia-range" type="range" min="0" aria-label="Observation frame">
+            <button id="aia-next" class="icon-btn" type="button" data-tip="下一帧|Next frame" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7Z"/></svg></button>
+          </div>
+
+          <div class="thumb-head">
+            <span data-en="Keyframes (UTC)">关键时刻 (UTC)</span>
+            <button id="aia-reference" class="ref-chip" type="button"><i class="dot mint"></i><span data-en="20:25 · 3D reconstruction frame">20:25 · 三维重建帧</span></button>
+          </div>
+          <div id="aia-frames" class="mono"></div>
+
+          <div class="card-foot">
+            <span class="muted" data-en="Exposure midpoints from Helioviewer SDO/AIA 304 Å.">曝光中点来自 Helioviewer SDO/AIA 304 Å。</span>
+            <a href="#field" data-goto="field" data-en="View 3D model →">查看三维模型 →</a>
+          </div>
+        </div>
+      </div>
+
+      <footer class="page-foot">
+        <strong>Prominence3D</strong>
+        <span>NASA/SDO · AIA / <a href="https://helioviewer.org/" target="_blank" rel="noopener">Helioviewer ↗</a> / STEREO-A · SECCHI/EUVI / Solar Orbiter · EUI (ESA/NASA)</span>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Secondary Page: Validation (Five runs & EUVI holdout comparison) -->
+  <main id="page-validation" class="page-view" hidden>
+    <div class="page-wrap">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow mono">2023-03-07 · HOLDOUT VALIDATION · STEREO-A / EUVI</p>
+          <h2 data-en="Five training runs &amp; held-out EUVI comparison">五次训练稳定性与 EUVI 留出对照</h2>
+          <p class="lede" data-en="Five separate two-view fits (AIA + EUI) share the same cameras, split and 1,600 steps while holding EUVI out of selection and training. Select a run to inspect its EUVI prediction and contour errors.">针对 2023-03-07 喷发，用 AIA 与 EUI 做五次独立双视角训练，固定相机、划分与 1,600 步优化预算，完全留出 EUVI 视角。点击任意一行即可检查该种子的 EUVI 预测与轮廓误差。</p>
+        </div>
+        <button type="button" class="back-3d" data-goto="field" data-en="← Back to 3D viewer">← 返回三维重建</button>
+      </div>
+
+      <div class="kpi-strip card">
+        <div class="kpi"><span data-en="Mean IoU">平均 IoU</span><strong id="average" class="mono"></strong></div>
+        <div class="kpi"><span data-en="Geometry baseline">几何基线</span><strong id="baseline" class="mono"></strong></div>
+        <div class="kpi"><span data-en="Above baseline">超过基线</span><strong id="wins" class="mono"></strong></div>
+        <div class="kpi-levels">
+          <span data-en="Cumulative emission">累计发射量</span>
+          <div class="seg levels"></div>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table" role="group" aria-label="Five training runs">
+          <div class="row headings mono">
+            <span data-en="Seed">种子</span>
+            <span data-en="Step">步数</span>
+            <span>IoU</span>
+            <span data-en="Δ IoU (pp)">Δ IoU (pp)</span>
+            <span>ROC AUC</span>
+            <span></span>
+          </div>
+          <div id="rows"></div>
+        </div>
+        <p class="table-note" data-en="Training variability on one event does not establish transfer to another eruption. ROC AUC evaluates brightness ranking; IoU evaluates silhouette overlap.">这些差异反映同一次喷发中的训练随机性，不能据此估计其他事件的识别效果。AUC 评估亮度排序，IoU 评估轮廓重叠。</p>
+      </div>
+
+      <div class="val-workspace" id="holdout">
+        <div class="card inspector">
           <div class="compare-head">
-            <div class="segmented" id="compare-options">
-              <button data-compare="light" data-en="Brightness">亮度对比</button>
-              <button data-compare="error" data-en="Errors">轮廓误差</button>
+            <div class="seg" id="compare-options">
+              <button type="button" data-compare="light" data-en="Brightness">亮度对比</button>
+              <button type="button" data-compare="error" data-en="Contour errors">轮廓误差</button>
             </div>
-            <button id="layout"></button>
+            <button type="button" id="layout"></button>
           </div>
           <div id="comparison">
             <div class="pane left"><div class="shot" id="before"></div><span id="before-text"></span></div>
@@ -120,56 +404,62 @@
             <div class="divider"><span><svg><use href="#i-split"/></svg></span></div>
             <input type="range" min="0" max="100" id="wipe" value="50" aria-label="Image divider">
           </div>
-          <div class="legend" id="error-legend" hidden>
-            <span><i class="dot mint"></i><span data-en="Overlap">命中</span></span>
-            <span><i class="dot pink"></i><span data-en="Extra">误报</span></span>
-            <span><i class="dot blue"></i><span data-en="Missed">漏检</span></span>
+          <div class="legend-bar" id="error-legend" hidden>
+            <span><i class="sw mint"></i><span data-en="Overlap">命中</span></span>
+            <span><i class="sw pink"></i><span data-en="Extra">误报</span></span>
+            <span><i class="sw blue"></i><span data-en="Missed">漏检</span></span>
           </div>
-          <div class="legend" id="light-legend"><span data-en="Dim">暗</span><i></i><span data-en="Bright · shared scale">亮 · 统一色标</span></div>
+          <div class="legend-bar" id="light-legend">
+            <span data-en="Low">弱</span>
+            <i class="colorbar" aria-hidden="true"></i>
+            <span data-en="High · shared scale">强 · 统一色标</span>
+          </div>
         </div>
-        <div class="measurements">
-          <div class="setting"><span data-en="Training seed">训练种子</span><div class="segmented" id="seeds"></div></div>
-          <div class="setting"><span data-en="Cumulative emission">累计发射量</span><div class="segmented levels"></div></div>
+
+        <div class="card measurements">
+          <div class="setting">
+            <span data-en="Training seed">训练种子</span>
+            <div class="seg" id="seeds"></div>
+          </div>
+          <div class="setting">
+            <span data-en="Cumulative emission">累计发射量</span>
+            <div class="seg levels"></div>
+          </div>
           <div class="readout">
-            <div><span data-en="Selected IoU">本次 IoU</span><strong id="score"></strong><small id="gain"></small></div>
-            <div><span data-en="Five-run mean ± SD">五次均值 ± 标准差</span><strong id="mean"></strong><small id="base"></small></div>
+            <div><span data-en="Selected IoU">本次 IoU</span><strong id="score" class="mono"></strong><small id="gain" class="mono"></small></div>
+            <div><span data-en="Five-run mean ± SD">五次均值 ± 标准差</span><strong id="mean" class="mono"></strong><small id="base" class="mono"></small></div>
           </div>
           <div class="rates">
-            <div><span data-en="Precision">精确率</span><b id="precision"></b></div>
-            <div><span data-en="Recall">召回率</span><b id="recall"></b></div>
-            <div><span>ROC AUC</span><b id="auc"></b></div>
+            <div><span data-en="Precision">精确率</span><b id="precision" class="mono"></b></div>
+            <div><span data-en="Recall">召回率</span><b id="recall" class="mono"></b></div>
+            <div><span>ROC AUC</span><b id="auc" class="mono"></b></div>
           </div>
           <p id="tradeoff" aria-live="polite"></p>
-          <a href="#runs" class="inline" id="check-runs"></a>
+          <p class="table-note" data-en="Display crop only. IoU uses the full valid detector area. ROC AUC ranks 779 target pixels against 41,017 other off-limb pixels. The emission cutoff affects contours only.">图片仅裁剪展示，IoU 使用完整有效探测区域。ROC AUC 比较日面外 779 个目标像素和 41,017 个其他像素的亮度排序。累计发射量只影响轮廓。</p>
         </div>
       </div>
-      <p class="micro" data-en="Display crop only. IoU uses the full valid detector area. ROC AUC ranks 779 target pixels against 41,017 other off-limb pixels. The emission cutoff affects contours only.">图片仅裁剪展示，IoU 使用完整有效探测区域。ROC AUC 比较日面外 779 个目标像素和 41,017 个其他像素的亮度排序。累计发射量只影响轮廓。</p>
-    </section>
 
-    <section id="runs" class="shell section">
-      <div class="mono eyebrow">02 &nbsp; / &nbsp; SEED SENSITIVITY</div>
-      <h2 data-en="What changes across five training runs?">换个随机种子，结果还稳定吗？</h2>
-      <p class="lead" data-en="Each run uses the same cameras, split and 1,600 steps. Only initialization and sampling vary. Choose any row to inspect that run above.">五次训练固定相机、数据划分和 1,600 步优化预算，只改变初始化和采样。点击任意一行可以回到上方，查看对应的预测与误差。</p>
-      <div class="summary">
-        <div><span data-en="Mean IoU">平均 IoU</span><strong id="average"></strong></div>
-        <div><span data-en="Geometry">几何基线</span><strong id="baseline"></strong></div>
-        <div><span data-en="Above baseline">超过基线</span><strong id="wins"></strong></div>
-        <div class="segmented levels"></div>
-      </div>
-      <div class="table" role="group" aria-label="Runs">
-        <div class="row headings"><span data-en="Seed">种子</span><span data-en="Step">步数</span><span>IoU</span><span data-en="Δ IoU (pp)">Δ IoU (pp)</span><span>ROC AUC</span><span></span></div>
-        <div id="rows"></div>
-      </div>
-      <p class="micro" data-en="Training variability on one event does not establish transfer to another eruption. The AUC and IoU evaluate different properties of the field.">这些差异反映同一次喷发中的训练随机性，不能据此估计其他事件的识别效果。AUC 评估亮度排序，IoU 评估轮廓重叠。</p>
-    </section>
-    <footer class="shell">
-      <div><strong>HelioField</strong><p data-en="Simplified surfaces, rendered figures and aggregates. No training samples or weights.">仅公开简化表面、渲染图和汇总指标，训练样本与权重未公开。</p></div>
-      <div class="links"><a href="https://github.com/lsyhub/HelioField/blob/main/METHODS.md" data-en="Methods ↗">方法说明 ↗</a>
-        <a href="https://github.com/lsyhub/HelioField/blob/main/results/seeds.json" data-en="Metrics ↗">实验指标 ↗</a>
-        <a href="https://github.com/lsyhub/HelioField" data-en="Source code ↗">源代码 ↗</a></div>
-      <p class="credits">NASA/SDO · AIA &nbsp; / &nbsp; STEREO-A · SECCHI/EUVI &nbsp; / &nbsp; Solar Orbiter · EUI (ESA/NASA)</p>
-    </footer>
+      <footer class="page-foot">
+        <strong>Prominence3D</strong>
+        <span>
+          <a href="https://github.com/seership/Prominence3D/blob/main/METHODS.md" target="_blank" rel="noopener" data-en="Methods ↗">方法说明 ↗</a> ·
+          <a href="https://github.com/seership/Prominence3D/blob/main/results/seeds.json" target="_blank" rel="noopener" data-en="Metrics JSON ↗">实验指标 ↗</a> ·
+          <a href="https://github.com/seership/Prominence3D" target="_blank" rel="noopener" data-en="Source code ↗">源代码 ↗</a>
+        </span>
+      </footer>
+    </div>
   </main>
-  <div id="toast" role="status" hidden></div>
+
+  <!-- Image lightbox dialog (matching sr-dash observations zoom dialog) -->
+  <dialog id="imgZoom" aria-labelledby="zoomTitle">
+    <div class="zoom-head">
+      <strong id="zoomTitle"></strong>
+      <button type="button" id="zoomClose" aria-label="Close">×</button>
+    </div>
+    <img id="zoomImg" alt="">
+    <p id="zoomNote" class="zoom-note"></p>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

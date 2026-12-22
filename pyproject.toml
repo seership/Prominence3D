@@ -15,9 +15,9 @@ keywords = ["neural-fields", "tomography", "solar-physics", "pytorch"]
 surface = ["scikit-image>=0.22,<1"]
 
 [project.urls]
-Repository = "https://github.com/lsyhub/HelioField"
-Demo = "https://lsyhub.github.io/HelioField/"
-Methods = "https://github.com/lsyhub/HelioField/blob/main/METHODS.md"
+Repository = "https://github.com/seership/Prominence3D"
+Demo = "https://seership.github.io/Prominence3D/"
+Methods = "https://github.com/seership/Prominence3D/blob/main/METHODS.md"
 
 [tool.setuptools]
 packages = ["heliofield"]

@@ -1,17 +1,17 @@
-# HelioField · 日珥喷发的三维神经场重建
+# Prominence3D · 日珥喷发的三维神经场重建
 
-[![checks](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml/badge.svg)](https://github.com/lsyhub/HelioField/actions/workflows/checks.yml)
-**[旋转三维模型](https://lsyhub.github.io/HelioField/?lang=zh)** · [拖动对比观测与预测](https://lsyhub.github.io/HelioField/?lang=zh&layout=split#holdout) · [五次训练结果](https://lsyhub.github.io/HelioField/?lang=zh#runs) · [方法与输入](METHODS.md) · [English](README.en.md)
+[![checks](https://github.com/seership/Prominence3D/actions/workflows/checks.yml/badge.svg)](https://github.com/seership/Prominence3D/actions/workflows/checks.yml)
+**[旋转三维模型](https://seership.github.io/Prominence3D/?lang=zh)** · [拖动对比观测与预测](https://seership.github.io/Prominence3D/?lang=zh&layout=split#holdout) · [五次训练结果](https://seership.github.io/Prominence3D/?lang=zh#runs) · [方法与输入](METHODS.md) · [English](README.en.md)
 
 用 PyTorch 从真实的多卫星极紫外观测中重建日珥的三维发射场。研究对象是 2023 年 3 月 7 日的一次喷发，观测波长为 304 Å。
 
-*Sparse-view solar tomography in PyTorch. [Explore the 3D reconstruction and test the held-out view →](https://lsyhub.github.io/HelioField/?lang=en)*
+*Sparse-view solar tomography in PyTorch. [Explore the 3D reconstruction and test the held-out view →](https://seership.github.io/Prominence3D/?lang=en)*
 
 <p align="center">
-  <a href="https://lsyhub.github.io/HelioField/?lang=zh"><img src="results/orbit.gif" alt="三视角发射场的 72 幅旋转投影，金色与青色区分两条发射分支" width="512"></a>
+  <a href="https://seership.github.io/Prominence3D/?lang=zh"><img src="results/orbit.gif" alt="三视角发射场的 72 幅旋转投影，金色与青色区分两条发射分支" width="512"></a>
 </p>
 
-上图从不同角度展示同一时刻的发射投影，金色与青色区分两条分支。点击进入演示后，可以上下左右旋转、双指缩放，也可以[单独查看青色分支的网格](https://lsyhub.github.io/HelioField/?lang=zh&mode=mesh&b=2&az=24&el=17)。点击链接图标可分享当前视角和实验设置。
+上图从不同角度展示同一时刻的发射投影，金色与青色区分两条分支。点击进入演示后，可以上下左右旋转、双指缩放，也可以[单独查看青色分支的网格](https://seership.github.io/Prominence3D/?lang=zh&mode=mesh&b=2&az=24&el=17)。点击链接图标可分享当前视角和实验设置。
 
 ## 只给两个视角，能在第三个视角找到日珥吗？
 
@@ -49,7 +49,7 @@ ROC AUC 使用日面外全部 41,796 个有效视线位置，其中 779 个属�
 | 1024 | 900 | 0.4841 | 0.5000 | 0.5154 | 0.8922 |
 | **均值** | — | **0.4712** | **0.4776** | **0.4899** | **0.8921** |
 
-五次都使用同一对相机、同一份数据划分和 1,600 个训练步。以 90% 档为例，IoU 的样本标准差为 0.0385。日面外许多背景像素落在候选区域之外，排序容易区分。要把发射分支的边界画准，模型还要判断候选区域内部哪些位置更亮。[在演示中切换阈值、对照每次结果](https://lsyhub.github.io/HelioField/?lang=zh#runs)。
+五次都使用同一对相机、同一份数据划分和 1,600 个训练步。以 90% 档为例，IoU 的样本标准差为 0.0385。日面外许多背景像素落在候选区域之外，排序容易区分。要把发射分支的边界画准，模型还要判断候选区域内部哪些位置更亮。[在演示中切换阈值、对照每次结果](https://seership.github.io/Prominence3D/?lang=zh#runs)。
 
 ## 三个视角能分辨出什么
 

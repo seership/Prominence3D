@@ -1,4 +1,4 @@
-# HelioField methods and input contract
+# Prominence3D methods and input contract
 
 ## Observation and split
 
@@ -62,13 +62,23 @@ ROC AUC measures pairwise ordering on the off-limb detector, where many negative
 
 ## The interactive figures
 
-[Open the explorer](https://lsyhub.github.io/HelioField/?lang=en) or open [docs/index.html](docs/index.html) from a local checkout. It needs no server or model downloads. The first scene shows two connected components of the archived three-view fit at one observation time. Drag to rotate, press the arrow keys to change angles, use + and − to zoom, and press Home to reset.
+[Open the explorer](https://seership.github.io/Prominence3D/?lang=en) or open [docs/index.html](docs/index.html) from a local checkout. It needs no server or model downloads. The first scene shows two connected components of the archived three-view fit at one observation time. Drag to rotate, press the arrow keys to change angles, use + and − to zoom, and press Home to reset.
 
 **Surface and mesh.** The [surface exporter](heliofield/surface.py) takes the retained components at 90% cumulative emission, smooths each occupancy mask with a Gaussian of σ = 0.9 voxels and applies marching cubes at level 0.5 with a stride of two voxels. The two meshes share a bounding-box center. Relative coordinates are rounded to 0.5 Mm and coincident vertices are merged. Only the coordinates and triangle indices are serialized. The [renderer](docs/renderer.js) uses orthographic projection, depth testing and interpolated shading. Shading conveys orientation. The height and emission estimates come from the original field, before smoothing. To run the exporter on a local model, install `python -m pip install ".[surface]"` and call `heliofield.surface.export(model, grid, destination)`.
 
 **Emission.** This mode shows 72 orthographic projections of the retained emission volume. Each frame advances 5° around HCI Z at an elevation of 8°. Brightness accumulates on a detector at 1.4 pixels per Mm with identical smoothing and tone mapping for each frame. The two colors identify connected components. No temporal evolution is inferred.
 
-**Held-out view.** A separate two-camera fit produces the prediction for each of the five seeds. The observation and geometry panels are shared. Choose a seed and switch between brightness and silhouette errors, or drag the divider to compare aligned images. Changing the cumulative emission cutoff updates the silhouette, precision, recall and IoU. The continuous brightness prediction and its ROC AUC stay fixed for a given seed.
+**North arc.** The rotation shows one instant of the September 23, 2022 fit. The two surfaces use the six-connected regions of `cum90_sig5` in the CME archive (`rerun/v2_e2/summary/E2_stagger.npz`), with the same mesh extraction as above. Their shares of total emission are computed from the original `epsilon` grid. The camera starts at an azimuth of 87° and elevation of 7° in the viewer convention. The slider gives the angle turned from this initial view. The scale bar updates as the model fits the frame.
+
+The four panels are lossless crops of Figure 25 from the CME archive (`rerun/v2_e2/summary/figures/fig25_arc.png`, run `E2_stagger`). They show observed and reprojected brightening on the same linear color scale from 0 to 0.85. The NRMSE values come from `rerun/v2_e2/summary/brightness.csv` and measure brightening on the held-out target pixels within AIA and EUI (70 and 36 pixels, respectively). Both views contribute to the fit.
+
+**Eruption time series.** The March 7, 2023 sequence combines seven calibrated SDO/AIA 304 Å keyframes with 111 observations from [Helioviewer](https://api.helioviewer.org/docs/v2/api/api_groups/jpeg2000.html) (source 13). Times are UTC exposure midpoints at the spacecraft. Playback steps through observations at 400 times the recorded pace, usually 36 seconds of solar time per frame. The fourth thumbnail selects the original 20:25:42.597 AIA exposure used in the three-view reconstruction.
+
+The seven keyframes use the archive's AIA 304 Å color table and asinh stretch (0.01), with limits at the 1st and 99.9th percentiles of valid pixels in E1-05. Each uses columns 148–1527 and rows 246–1533 of the calibrated north-up crop, indexed from zero at the upper left. Each panel in the WebP strip measures 1080 × 1008 pixels.
+
+The additional frames use the JPEG 2000 headers' T_OBS values and the corresponding north-up region (columns 2674–4053, rows 207–1494). We retained the local frames at the seven nearest sampling positions. A fixed display curve maps the JPEG 2000 grayscale values to the AIA palette, using the shared 20:15 exposure (FSN 272873830) for alignment and visual matching. The 675 × 630 panels are stored in chronological order in 4 × 4 WebP sheets. Compression and intensity processing differ between the two sources. Use calibrated FITS data for photometry.
+
+**Held-out view.** Expand Validation and select a row or open the EUVI comparison. A separate two-camera fit produces the prediction for each seed. The observation and geometry panels are shared. Choose a seed and switch between brightness and silhouette errors, or drag the divider to compare aligned images. Changing the cumulative emission cutoff updates the silhouette, precision, recall and IoU. The continuous brightness prediction and its ROC AUC stay fixed for a given seed.
 
 All panels use one crop. Tests verify the same target positions across all 15 error maps and the geometry baseline, then check the three pixel counts against the published statistics. Run `python -m tools.build_explorer` to refresh the summary data from those reports. Rendering new image assets with [display.py](heliofield/display.py) requires local predictions and the calibrated reference frame. Use `comparison(..., shared=True)` for seed 304 and `shared=False` for the four other runs.
 

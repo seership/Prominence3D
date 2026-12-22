@@ -37,7 +37,7 @@ def page(tag, title, width, height):
     d = ImageDraw.Draw(canvas)
     d.ellipse((56, 40, 86, 70), outline=GOLD, width=3)
     d.arc((50, 34, 92, 76), 215, 335, fill=GOLD, width=3)
-    text(d, 105, 54, "HELIOFIELD", 24, PAPER, True)
+    text(d, 105, 54, "PROMINENCE3D", 24, PAPER, True)
     text(d, width - 56, 54, tag, 22, CYAN, True, "rm")
     text(d, 54, 127, title, 53, PAPER, True)
     return canvas, d
