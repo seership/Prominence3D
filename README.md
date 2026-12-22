@@ -109,4 +109,3 @@ python -m unittest discover -s tests -v
 
 研究以多卫星联合观测和既有的事件预处理为基础。感谢 [NASA/SDO 与 AIA 科学团队](https://sdo.gsfc.nasa.gov/data/rules.php)、[STEREO/SECCHI 团队与 NRL](https://stereo-ssc.nascom.nasa.gov/) 及 [Solar Orbiter/EUI 团队](https://doi.org/10.24414/djgv-ff95) 提供观测。Solar Orbiter 是 ESA 与 NASA 合作的空间任务。EUI 仪器说明见 [Rochus 等，2020](https://doi.org/10.1051/0004-6361/201936663)。
 
-太阳极紫外神经场的相关工作见 [Jarolim 等，SuNeRF](https://arxiv.org/abs/2401.16388)。本项目将问题限定在一次喷发的局部增亮，采用光学薄近似，不拟合吸收系数，也不预测 CME 传播轨迹。
