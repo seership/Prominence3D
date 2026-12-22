@@ -323,6 +323,9 @@ function setTab(tab, updateHash = true) {
   }
   updateBarHeight();
   if (is3D) stage.redraw();
+  if (tab === "validation" && location.hash === "#holdout") {
+    requestAnimationFrame(() => byId("holdout").scrollIntoView({block: "start"}));
+  }
 }
 
 document.querySelectorAll(".sitenav a[data-tab]").forEach(a => {

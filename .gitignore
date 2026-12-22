@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+node_modules/
 .uv-cache/
 .pytest_cache/
 .ruff_cache/

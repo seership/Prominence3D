@@ -2,7 +2,7 @@
 
 ## Observation and split
 
-The event is a prominence eruption on 7 March 2023. Each camera contributes one event frame and a pre-event reference at 304 Å. Times below are UTC exposure midpoints at each spacecraft. The maximum separation after light-travel correction to 1 AU is 22.163 s for the three event frames. A static reconstruction ignores motion during this interval.
+The three-view reconstruction and the withheld-camera test use the eruption on 7 March 2023. The [north arc](#the-interactive-figures) is a separate two-view reconstruction from 23 September 2022. Each March camera contributes one event frame and a pre-event reference at 304 Å. Times below are UTC exposure midpoints at each spacecraft. The maximum separation after light-travel correction to 1 AU is 22.163 s for the three event frames. A static reconstruction ignores motion during this interval.
 
 | Instrument | Background | Event | Valid detector rays |
 | --- | --- | --- | ---: |
@@ -68,7 +68,7 @@ ROC AUC measures pairwise ordering on the off-limb detector, where many negative
 
 **Emission.** This mode shows 72 orthographic projections of the retained emission volume. Each frame advances 5° around HCI Z at an elevation of 8°. Brightness accumulates on a detector at 1.4 pixels per Mm with identical smoothing and tone mapping for each frame. The two colors identify connected components. No temporal evolution is inferred.
 
-**North arc.** The rotation shows one instant of the September 23, 2022 fit. The two surfaces use the six-connected regions of `cum90_sig5` in the CME archive (`rerun/v2_e2/summary/E2_stagger.npz`), with the same mesh extraction as above. Their shares of total emission are computed from the original `epsilon` grid. The camera starts at an azimuth of 87° and elevation of 7° in the viewer convention. The slider gives the angle turned from this initial view. The scale bar updates as the model fits the frame.
+**North arc.** The rotation shows one instant of the September 23, 2022 fit. The two surfaces use the six-connected regions of `cum90_sig5` in the CME archive (`rerun/v2_e2/summary/E2_stagger.npz`), with the same mesh extraction as above. Their shares of total emission are computed from the original `epsilon` grid. The camera starts at an azimuth of 87° and elevation of 7° in the viewer convention. The slider reports the azimuth. The side preset turns the camera by 90° to 177°. The scale bar updates as the model fits the frame.
 
 The four panels are lossless crops of Figure 25 from the CME archive (`rerun/v2_e2/summary/figures/fig25_arc.png`, run `E2_stagger`). They show observed and reprojected brightening on the same linear color scale from 0 to 0.85. The NRMSE values come from `rerun/v2_e2/summary/brightness.csv` and measure brightening on the held-out target pixels within AIA and EUI (70 and 36 pixels, respectively). Both views contribute to the fit.
 
@@ -78,9 +78,26 @@ The seven keyframes use the archive's AIA 304 Å color table and asinh stretch (
 
 The additional frames use the JPEG 2000 headers' T_OBS values and the corresponding north-up region (columns 2674–4053, rows 207–1494). We retained the local frames at the seven nearest sampling positions. A fixed display curve maps the JPEG 2000 grayscale values to the AIA palette, using the shared 20:15 exposure (FSN 272873830) for alignment and visual matching. The 675 × 630 panels are stored in chronological order in 4 × 4 WebP sheets. Compression and intensity processing differ between the two sources. Use calibrated FITS data for photometry.
 
-**Held-out view.** Expand Validation and select a row or open the EUVI comparison. A separate two-camera fit produces the prediction for each seed. The observation and geometry panels are shared. Choose a seed and switch between brightness and silhouette errors, or drag the divider to compare aligned images. Changing the cumulative emission cutoff updates the silhouette, precision, recall and IoU. The continuous brightness prediction and its ROC AUC stay fixed for a given seed.
+**Held-out view.** Select a row in Validation or [open the EUVI comparison](https://seership.github.io/Prominence3D/?lang=en&layout=split#holdout). A separate two-camera fit produces the prediction for each seed. The observation and geometry panels are shared. Choose a seed and switch between brightness and silhouette errors, or drag the divider to compare aligned images. Changing the cumulative emission cutoff updates the silhouette, precision, recall and IoU. The continuous brightness prediction and its ROC AUC stay fixed for a given seed.
 
 All panels use one crop. Tests verify the same target positions across all 15 error maps and the geometry baseline, then check the three pixel counts against the published statistics. Run `python -m tools.build_explorer` to refresh the summary data from those reports. Rendering new image assets with [display.py](heliofield/display.py) requires local predictions and the calibrated reference frame. Use `comparison(..., shared=True)` for seed 304 and `shared=False` for the four other runs.
+
+## README figures
+
+[The figure builder](tools/render_readme.cjs) uses the viewer's public meshes, projection atlases, observation tiles and light-theme color maps. Run these commands from the repository root with Node.js 22.12+ and npm to regenerate the four PNGs and the animated GIF in `results/`. No model weights are needed.
+
+```bash
+npm install --no-save --package-lock=false playwright@1.62.1 sharp@0.35.5
+npx playwright install chromium
+node tools/render_readme.cjs
+```
+
+Set `BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge instead of downloading Chromium. Fonts and rasterization vary by platform.
+
+- [Orbit](results/orbit.gif) pairs a rendered isosurface with a line-of-sight projection. Both use the same center, physical scale, elevation and azimuth. The first frame is at 335° and the loop covers 72 views of a single instant.
+- [Branches](results/branches.png) pairs the AIA reference exposure with a freely chosen model orientation. The panels have different viewpoints. [Evolution](results/evolution.png) uses keyframes 1, 3, 4, 5 and 7 of the AIA strip.
+- [North arc](results/north-arc.png) shows two independently framed views of the same mesh and both cameras' observations and reprojections. The NRMSE values are within-camera validation scores.
+- [EUVI](results/euvi.png) uses the observation, prediction, geometry and 90% emission panels of the seed 304 atlas. Scores come from [the five-run study](results/seeds.json). The first two panels share a brightness mapping. Darker colors indicate higher excess intensity.
 
 ## Running on prepared frames
 

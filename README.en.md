@@ -1,58 +1,118 @@
-# Prominence3D · Solar prominence reconstruction in PyTorch
+<h1 align="center"><img src="docs/mark.svg" width="38" alt=""> Prominence3D</h1>
 
-[![checks](https://github.com/seership/Prominence3D/actions/workflows/checks.yml/badge.svg)](https://github.com/seership/Prominence3D/actions/workflows/checks.yml)
-**[Rotate the 3D model](https://seership.github.io/Prominence3D/?lang=en)** · [Compare observation and prediction](https://seership.github.io/Prominence3D/?lang=en&layout=split#holdout) · [Five runs](https://seership.github.io/Prominence3D/?lang=en#runs) · [Methods](METHODS.md) · [中文](README.md)
-
-Three spacecraft observed the same prominence eruption on 7 March 2023 at 304 Å. How much of the third image can we recover from the other two?
-
+<p align="center"><strong>Reconstructing solar prominences in 3D from spacecraft observations in extreme ultraviolet</strong></p>
 <p align="center">
-  <a href="https://seership.github.io/Prominence3D/?lang=en"><img src="results/orbit.gif" width="512" alt="An orbit around two reconstructed branches of solar emission"></a>
+  <a href="https://seership.github.io/Prominence3D/?lang=en&amp;az=335&amp;el=8#field"><strong>Rotate the model</strong></a> ·
+  <a href="https://seership.github.io/Prominence3D/?lang=en#evolution">Watch the eruption</a> ·
+  <a href="https://seership.github.io/Prominence3D/?lang=en#north-arc">North arc</a> ·
+  <a href="https://seership.github.io/Prominence3D/?lang=en#validation">Validation</a> ·
+  <a href="README.md">中文</a>
 </p>
 
-The animation rotates around a **three-camera** reconstruction at one observation time. The gold and cyan components contribute 57.8% and 21.8% of the estimated total emission. Their maximum heights above the photosphere are about 140 and 133 Mm. These are model estimates. A sparse set of projections does not uniquely determine the 3D structure.
+[![A rotating 3D surface and its projected emission at matching angles. The two branches overlap and separate as the viewpoint changes.](results/orbit.gif)](https://seership.github.io/Prominence3D/?lang=en&az=335&el=8#field)
 
-[Inspect the cyan branch as a mesh](https://seership.github.io/Prominence3D/?lang=en&mode=mesh&b=2&az=24&el=17) or rotate both surfaces. Drag or use the arrow keys to change the viewing angle. The link button copies the current view, seed, cutoff and comparison settings.
+**Two branches can look like one from a different angle.** The left panel shows the reconstructed surface. The right panel integrates emission along the same lines of sight. Both panels show a single instant on 7 March 2023, with the camera advancing 5° per frame.
 
-## A blind test on the third camera
+## Three spacecraft resolve two branches
 
-A separate model uses SDO/AIA and Solar Orbiter/EUI. It learns a non-negative function of position, then integrates the predicted emission along detector rays. STEREO-A/EUVI contributes no training image, support mask, normalization statistic or checkpoint selection score.
+SDO, STEREO-A and Solar Orbiter captured the eruption from three directions at 304 Å. Prominence3D fits a neural field in PyTorch that assigns an emission strength to each point in space. Integrating through the field gives a prediction of the brightening seen by each camera.
 
-![EUVI reference and prediction with geometry and emission-core errors](results/euvi.png)
+[![SDO/AIA observation beside the three-view reconstruction. The two branches reach 139.95 and 132.97 Mm above the photosphere.](results/branches.png)](https://seership.github.io/Prominence3D/?lang=en&az=335&el=17#field)
 
-The first two panels use the same intensity mapping. Teal marks overlap, pink marks excess area and blue marks missed pixels. The figure shows the original run with seed 304. At the 90% cumulative emission level, false positives fell from 483 to 310 while missed pixels rose from 162 to 197. IoU increased from 0.4889 to 0.5344 for this run. The five-run mean at the same cutoff was 0.4776 ± 0.0385.
+The orange branch reaches about **140,000 km** above the photosphere and the blue branch reaches **133,000 km**. Together they account for **79.6% of the modeled emission**. These estimates come from the voxel field before mesh simplification. Several spatial distributions can produce similar images from just three viewpoints.
 
-## Does the gain repeat?
+[Isolate the blue mesh](https://seership.github.io/Prominence3D/?lang=en&mode=mesh&b=2&az=24&el=17#field) · [Explore projected emission](https://seership.github.io/Prominence3D/?lang=en&mode=flux&az=335#field)
 
-Five runs share the same eruption, support, split and budget of 1,600 Adam steps. Seeds change initialization, ray sampling and integration jitter. The [interactive comparison](https://seership.github.io/Prominence3D/?lang=en#runs) reports every run at all three thresholds.
+### 70 minutes above the solar limb
 
-| Metric | Five-run mean | Sample SD | Range |
-| --- | ---: | ---: | ---: |
-| Off-limb ROC AUC | 0.8921 | 0.00009 | 0.8920–0.8922 |
-| IoU at 85% | 0.4712 | 0.0391 | 0.4364–0.5318 |
-| IoU at 90% | 0.4776 | 0.0385 | 0.4472–0.5344 |
-| IoU at 95% | 0.4899 | 0.0258 | 0.4610–0.5178 |
+[![Five SDO/AIA observations from 19:45 to 20:55 UTC. The center image is the reference exposure for the reconstruction.](results/evolution.png)](https://seership.github.io/Prominence3D/?lang=en#evolution)
 
-**Two of five** runs exceeded the 0.4889 geometry baseline at 90%. Ranking remained stable while the projected boundary moved. ROC AUC compares 779 target pixels with 41,017 off-limb negatives, many of which lie outside the support. IoU depends on which structures survive the emission cutoff and connected-component filter. The study measures sensitivity to training randomness on one event. It cannot establish transfer to other eruptions.
+Follow the upper-right edge of the Sun. Bright strands appear at 20:15 UTC. At 20:25 the two branches become visible. Ten minutes later the top spreads out, with a slender arc still connecting it to the disk. [Step through all 118 observations](https://seership.github.io/Prominence3D/?lang=en#evolution). The 3D fit uses only the near-simultaneous views around 20:25.
 
-## Inspect or verify
+## One north arc, two emitting regions
 
-Download the repository and open [docs/index.html](docs/index.html) locally for a server-free version. These commands run with Python 3.11+ and the standard library.
+On 23 September 2022, SDO and Solar Orbiter viewed another eruption from directions **165.8° apart**. In the left panel, the orange region hides most of the blue one. A 90° turn reveals a gap between them.
+
+[![Two views of the north arc alongside observed and reprojected brightening for AIA and EUI.](results/north-arc.png)](https://seership.github.io/Prominence3D/?lang=en#north-arc)
+
+These two regions account for **90.0%** of the modeled emission. Both cameras contributed to the fit. Normalized root mean square error (NRMSE) on held-out target pixels was **0.275 for AIA** and **0.290 for EUI**. [Rotate the arc and enlarge the comparisons](https://seership.github.io/Prominence3D/?lang=en#north-arc).
+
+## A prediction for a withheld spacecraft
+
+For a separate test of the March 2023 eruption, we trained on AIA and EUI alone. We kept STEREO-A/EUVI out of the support, intensity calibration, training and checkpoint selection, then projected the field into the EUVI camera.
+
+[![EUVI observation and prediction for seed 304, followed by geometry and 90% emission masks. Green marks overlap, red marks extra pixels and blue marks misses.](results/euvi.png)](https://seership.github.io/Prominence3D/?lang=en&seed=304&level=90&compare=error&layout=split#holdout)
+
+**The red area shrinks on the right, while the blue gap grows at the bottom.** At the 90% emission cutoff, the best of five runs (seed 304) produced **173 fewer false positives** and **35 more misses** than the geometric baseline. Intersection over union (IoU) rose from 0.4889 to **0.5344**, a gain of **4.55 percentage points**.
+
+Across all five runs, the mean off-limb **ROC AUC was 0.8921**, with a range of 0.8920–0.8922. Brightness ranking remained stable while the predicted boundary varied with the seed. Mean IoU at 90% was **0.4776 ± 0.0385**. Two runs exceeded the geometric baseline.
+
+[Slide between observation and prediction](https://seership.github.io/Prominence3D/?lang=en&seed=304&layout=split#holdout) · [Inspect all five seeds](https://seership.github.io/Prominence3D/?lang=en#validation)
+
+<details>
+<summary><strong>Five runs, three thresholds and pixel counts</strong></summary>
+
+| Seed | Selected step | IoU · 85% | IoU · 90% | IoU · 95% | ROC AUC |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 7 | 800 | 0.4646 | 0.4588 | 0.4844 | 0.8921 |
+| 42 | 1,100 | 0.4364 | 0.4473 | 0.4709 | 0.8921 |
+| 137 | 800 | 0.4390 | 0.4472 | 0.4610 | 0.8920 |
+| **304** | **900** | **0.5318** | **0.5344** | **0.5178** | 0.8922 |
+| 1024 | 900 | 0.4841 | 0.5000 | 0.5154 | 0.8922 |
+| Mean | — | 0.4712 | 0.4776 | 0.4899 | 0.8921 |
+
+| Seed 304 | Overlap | Extra | Missed | IoU |
+| --- | ---: | ---: | ---: | ---: |
+| Geometry | 617 | 483 | 162 | 0.4889 |
+| 85% | 569 | 291 | 210 | 0.5318 |
+| 90% | 582 | 310 | 197 | 0.5344 |
+| 95% | 597 | 374 | 182 | 0.5178 |
+
+The five fits share the same observations, geometric support, split and budget of 1,600 optimization steps. Percentages refer to cumulative emission before component filtering. IoU uses the full valid detector area. ROC AUC compares 779 target pixels with 41,017 off-limb negatives. The sample standard deviation measures training variability on one eruption. Transfer to other eruptions remains untested.
+
+</details>
+
+<details>
+<summary><strong>Retraining and independent evaluation of the archived model</strong></summary>
+
+| Metric | Retrained (seed 304) | Archived |
+| --- | ---: | ---: |
+| Two views → EUVI, off-limb ROC AUC | 0.8922 | 0.8922 |
+| Two views → EUVI, IoU at 90% | 0.5344 | 0.5226 |
+| Three views, AIA validation NRMSE (157 pixels) | 0.4567 | 0.3886 |
+| Three views, EUVI validation NRMSE (150 pixels) | 0.3751 | 0.3821 |
+| Three views, EUI validation NRMSE (167 pixels) | 0.3616 | 0.3499 |
+
+Three-view validation uses staggered 4 × 4 detector blocks. The two branches shown above come from the archived three-view model. Independent evaluation recomputes the projections ray by ray. Retraining starts from random weights.
+
+</details>
+
+## Inspect and verify locally
+
+Download the repository and open [docs/index.html](docs/index.html) offline. Python 3.11+ and the standard library are enough to check the [training record](results/retraining.json), [archived metrics](results/metrics.json) and [five-run study](results/seeds.json).
 
 ```bash
-python -m heliofield.stability
 python -m heliofield.audit
 python -m heliofield.audit results/metrics.json
+python -m heliofield.stability
 ```
 
-The checks recompute ratios from aggregate counts and verify the checkpoint choice against recorded validation losses. To run the full numerical and display tests, install the CPU-compatible package.
+<details>
+<summary><strong>Install dependencies, run tests and explore the code</strong></summary>
 
 ```bash
 python -m pip install .
 python -m unittest discover -s tests -v
 ```
 
-The [ray traversal](heliofield/rays.py), [neural field](heliofield/field.py), [training loop](heliofield/train.py), [evaluation](heliofield/evaluation.py) and [sensitivity study](heliofield/stability.py) are included. Public results include rendered figures, [aggregate measurements](results/seeds.json) and a [simplified surface](heliofield/surface.py) for each branch. The browser draws 2,818 triangles in total. Heights and emission fractions come from the full reconstruction before simplification. Repeating training requires locally prepared rays and supports as described in the [input contract](METHODS.md). The original FITS files, training samples and weights are excluded.
+[Ray traversal](heliofield/rays.py) → [Neural field](heliofield/field.py) → [Training](heliofield/train.py) → [Evaluation](heliofield/evaluation.py) → [Mesh extraction](heliofield/surface.py) → [Browser renderer](docs/renderer.js)
 
-## Acknowledgements
+The repository includes algorithms, observation sequences, simplified meshes, rendered projections and summary metrics. The original FITS files, prepared training inputs and weights are private. Full retraining requires locally prepared rays and support masks following the [input contract](METHODS.md). [Rebuilding the README figures](METHODS.md#readme-figures) requires only the public assets.
 
-Observations courtesy of [NASA/SDO and the AIA science team](https://sdo.gsfc.nasa.gov/data/rules.php), [STEREO/SECCHI and NRL](https://stereo-ssc.nascom.nasa.gov/) and [Solar Orbiter/EUI](https://doi.org/10.24414/djgv-ff95). Solar Orbiter is an ESA and NASA mission. See [Rochus et al. (2020)](https://doi.org/10.1051/0004-6361/201936663) for the EUI instrument and [Jarolim et al., SuNeRF](https://arxiv.org/abs/2401.16388) for related work on solar neural fields. Prominence3D models local optically thin excess emission and does not forecast CME trajectories.
+</details>
+
+## Observations and related work
+
+Observations courtesy of [NASA/SDO and the AIA science team](https://sdo.gsfc.nasa.gov/data/rules.php), [Helioviewer](https://helioviewer.org/), [STEREO/SECCHI and NRL](https://stereo-ssc.nascom.nasa.gov/) and [Solar Orbiter/EUI](https://doi.org/10.24414/djgv-ff95). Solar Orbiter is an ESA and NASA mission. See [Rochus et al. (2020)](https://doi.org/10.1051/0004-6361/201936663) for the EUI instrument and [Jarolim et al., SuNeRF](https://arxiv.org/abs/2401.16388) for related work on solar neural fields.
+
+<a href="https://github.com/seership/Prominence3D/actions/workflows/checks.yml"><img src="https://github.com/seership/Prominence3D/actions/workflows/checks.yml/badge.svg" alt="CI"></a> · [Methods](METHODS.md) · [中文](README.md)
