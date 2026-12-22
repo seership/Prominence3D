@@ -65,6 +65,9 @@ class DisplayTests(unittest.TestCase):
             self.assertEqual(atlas.size, (8 * 512, 9 * 320))
         with Image.open(ROOT / "results/orbit.gif") as preview:
             self.assertEqual(preview.n_frames, 72)
+            for i in range(preview.n_frames):
+                preview.seek(i)
+                self.assertGreater(preview.info.get("duration", 0), 0, f"frame {i}")
 
     def test_every_error_map_matches_the_report(self):
         runs, _ = load_runs(ROOT / "results")

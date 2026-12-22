@@ -74,7 +74,16 @@ async function render(page) {
     await page.setViewportSize({width, height});
     await page.evaluate(async html => {
       document.querySelector("#plate").innerHTML = html;
-      await Promise.all([...document.querySelectorAll("#plate img")].map(im => im.decode()));
+      const pictures = [...document.querySelectorAll("#plate img")];
+      for (const [selector, src] of [[".keyframe", "aia-304.webp"], [".map", "comparison.webp"],
+                                    [".projection", "orbit.webp"]]) {
+        if (document.querySelector("#plate " + selector)) {
+          const atlas = new Image();
+          atlas.src = src;
+          pictures.push(atlas);
+        }
+      }
+      await Promise.all(pictures.map(im => im.decode()));
       await document.fonts.ready;
     }, html);
   }
@@ -97,7 +106,7 @@ async function render(page) {
         </div>
       </section>
     </div>`);
-  await page.evaluate(() => drawSurface(document.querySelector("#plate canvas"), surfaces, 335, 17, 1.25, false, false));
+  await page.evaluate(() => drawSurface(document.querySelector("#plate canvas"), surfaces, 335, 17, 1.52, false, false));
   await png("branches.png");
 
   const times = ["19:45","20:15","20:25","20:35","20:55"];
@@ -158,10 +167,7 @@ async function render(page) {
     </div><footer>${key(0)}${key(1)}<small id="camera"></small>
     <span style="display:flex;align-items:center;gap:9px"><span style="width:${50*1.4*464/512}px;
       border:solid #172c3d;border-width:0 2px 3px;height:8px"></span>50 Mm</span></footer>`);
-  await page.evaluate(async () => {
-    const img = new Image();
-    img.src = "orbit.webp";
-    await img.decode();
+  await page.evaluate(() => {
     const el = document.querySelector("#plate canvas");
     const draw = createFieldRenderer(el, surfaces);
     window.rotate = i => {
@@ -179,7 +185,7 @@ async function render(page) {
     frames.push(await sharp(await page.screenshot()).resize(width,height).removeAlpha().raw().toBuffer());
   }
   await sharp(Buffer.concat(frames), {raw:{width, height:height*72, pageHeight:height, channels:3}})
-    .gif({loop:0, delay:100, dither:0, effort:5}).toFile(output("orbit.gif"));
+    .gif({loop:0, delay:frames.map(() => 100), dither:0, effort:5}).toFile(output("orbit.gif"));
 }
 
 (async () => {
