@@ -1,0 +1,272 @@
+{
+  "date": "2023-03-07",
+  "wavelength_angstrom": 304,
+  "fit_views": [
+    "AIA",
+    "EUI"
+  ],
+  "held_out": "EUVI",
+  "seed": 304,
+  "holdout_step": 800,
+  "grid_pitch_rsun": 0.005078125,
+  "event_span_1au_s": 22.163,
+  "support_masks": {
+    "G0": {
+      "padding_px": 0,
+      "voxels": 23175,
+      "tp": 527,
+      "fp": 225,
+      "fn": 252,
+      "precision": 0.7007978723404256,
+      "recall": 0.6765083440308087,
+      "iou": 0.5249003984063745
+    },
+    "G1": {
+      "padding_px": 1,
+      "voxels": 30347,
+      "tp": 560,
+      "fp": 303,
+      "fn": 219,
+      "precision": 0.6488991888760139,
+      "recall": 0.7188703465982028,
+      "iou": 0.5175600739371534
+    },
+    "G2": {
+      "padding_px": 2,
+      "voxels": 38415,
+      "tp": 589,
+      "fp": 381,
+      "fn": 190,
+      "precision": 0.6072164948453608,
+      "recall": 0.7560975609756098,
+      "iou": 0.5077586206896552
+    },
+    "G3": {
+      "padding_px": 3,
+      "voxels": 49331,
+      "tp": 617,
+      "fp": 483,
+      "fn": 162,
+      "precision": 0.5609090909090909,
+      "recall": 0.7920410783055199,
+      "iou": 0.4889064976228209
+    }
+  },
+  "emission_masks": {
+    "N85": {
+      "cumulative_fraction": 0.85,
+      "voxels": 14287,
+      "tp": 532,
+      "fp": 264,
+      "fn": 247,
+      "precision": 0.6683417085427136,
+      "recall": 0.6829268292682927,
+      "iou": 0.5100671140939598
+    },
+    "N90": {
+      "cumulative_fraction": 0.9,
+      "voxels": 17279,
+      "tp": 566,
+      "fp": 304,
+      "fn": 213,
+      "precision": 0.6505747126436782,
+      "recall": 0.7265725288831836,
+      "iou": 0.5226223453370268
+    },
+    "N95": {
+      "cumulative_fraction": 0.95,
+      "voxels": 23204,
+      "tp": 595,
+      "fp": 376,
+      "fn": 184,
+      "precision": 0.6127703398558188,
+      "recall": 0.7637997432605905,
+      "iou": 0.5151515151515151
+    }
+  },
+  "auc_decomposition": {
+    "off_limb_positive": 779,
+    "off_limb_negative": 41017,
+    "support_positive": 617,
+    "support_negative": 483,
+    "target_in_support_fraction": 0.7920410783055199,
+    "background_in_support_fraction": 0.011775605236853013,
+    "shared_pair_fraction": 0.009326763070748962,
+    "fixed_pair_credit": 28292732.0,
+    "fixed_auc_floor": 0.8854693549995848
+  },
+  "scores": {
+    "length": {
+      "off_limb": {
+        "positive": 779,
+        "negative": 41017,
+        "pair_credit": 28526773.0,
+        "auc": 0.8927940676965933,
+        "ap": 0.6715574891770714
+      },
+      "inside_support": {
+        "positive": 617,
+        "negative": 483,
+        "pair_credit": 234041.0,
+        "auc": 0.7853434940320995,
+        "ap": 0.8429884995526374
+      },
+      "spearman": {
+        "support": {
+          "pixels": 1100,
+          "rho": 0.5453115821508192
+        },
+        "target": {
+          "pixels": 779,
+          "rho": 0.26582720902546836
+        },
+        "accessible_target": {
+          "pixels": 617,
+          "rho": 0.2831563646499682
+        }
+      }
+    },
+    "network": {
+      "off_limb": {
+        "positive": 779,
+        "negative": 41017,
+        "pair_credit": 28508688.0,
+        "auc": 0.8922280667432331,
+        "ap": 0.5687839033480859
+      },
+      "inside_support": {
+        "positive": 617,
+        "negative": 483,
+        "pair_credit": 215956.0,
+        "auc": 0.7246578146444259,
+        "ap": 0.7132306111244157
+      },
+      "spearman": {
+        "support": {
+          "pixels": 1100,
+          "rho": 0.7051026954267205
+        },
+        "target": {
+          "pixels": 779,
+          "rho": 0.4882718763245812
+        },
+        "accessible_target": {
+          "pixels": 617,
+          "rho": 0.658557234020248
+        }
+      }
+    },
+    "voxel": {
+      "off_limb": {
+        "positive": 779,
+        "negative": 41017,
+        "pair_credit": 28508526.0,
+        "auc": 0.892222996676634,
+        "ap": 0.5688268142995858
+      },
+      "inside_support": {
+        "positive": 617,
+        "negative": 483,
+        "pair_credit": 215794.0,
+        "auc": 0.724114210549275,
+        "ap": 0.7132847787591834
+      },
+      "spearman": {
+        "support": {
+          "pixels": 1100,
+          "rho": 0.7045918971082547
+        },
+        "target": {
+          "pixels": 779,
+          "rho": 0.48821026958671204
+        },
+        "accessible_target": {
+          "pixels": 617,
+          "rho": 0.6584062662015802
+        }
+      }
+    }
+  },
+  "registration_shifts": {
+    "G0": {
+      "1": {
+        "placements": 9,
+        "n90_better": 2,
+        "min_delta_iou": -0.02527029081510762,
+        "max_delta_iou": 0.005081910438218262
+      },
+      "2": {
+        "placements": 25,
+        "n90_better": 6,
+        "min_delta_iou": -0.029656048741114716,
+        "max_delta_iou": 0.009663340175053658
+      },
+      "3": {
+        "placements": 49,
+        "n90_better": 15,
+        "min_delta_iou": -0.03168729213367083,
+        "max_delta_iou": 0.014371782664465593
+      }
+    },
+    "G1": {
+      "1": {
+        "placements": 9,
+        "n90_better": 5,
+        "min_delta_iou": -0.022983234702039668,
+        "max_delta_iou": 0.01067926035412059
+      },
+      "2": {
+        "placements": 25,
+        "n90_better": 10,
+        "min_delta_iou": -0.04765196832926383,
+        "max_delta_iou": 0.01377736825940068
+      },
+      "3": {
+        "placements": 49,
+        "n90_better": 20,
+        "min_delta_iou": -0.05036088081849521,
+        "max_delta_iou": 0.015143431046387601
+      }
+    },
+    "G2": {
+      "1": {
+        "placements": 9,
+        "n90_better": 6,
+        "min_delta_iou": -0.01381514406025025,
+        "max_delta_iou": 0.016379873874492246
+      },
+      "2": {
+        "placements": 25,
+        "n90_better": 15,
+        "min_delta_iou": -0.044467518492845526,
+        "max_delta_iou": 0.018173080477616343
+      },
+      "3": {
+        "placements": 49,
+        "n90_better": 29,
+        "min_delta_iou": -0.061490734729949204,
+        "max_delta_iou": 0.02470446259359038
+      }
+    },
+    "G3": {
+      "1": {
+        "placements": 9,
+        "n90_better": 9,
+        "min_delta_iou": 0.0027096186251724386,
+        "max_delta_iou": 0.03669148168711922
+      },
+      "2": {
+        "placements": 25,
+        "n90_better": 19,
+        "min_delta_iou": -0.03144943530327787,
+        "max_delta_iou": 0.040590743793004314
+      },
+      "3": {
+        "placements": 49,
+        "n90_better": 33,
+        "min_delta_iou": -0.05954771035416195,
+        "max_delta_iou": 0.05529999302071298
+      }
+    }
+  }
+}

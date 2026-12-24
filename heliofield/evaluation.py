@@ -3,7 +3,7 @@
 import numpy as np
 import torch
 from scipy import ndimage
-from scipy.stats import rankdata
+from scipy.stats import rankdata, spearmanr
 
 from .field import Bundle
 from .rays import PAIR, VIEWS
@@ -26,6 +26,33 @@ def ranking(scores, labels):
     rank_sum = float(rankdata(scores, method="average")[labels].sum())
     wins = rank_sum - p * (p + 1) / 2
     return {"positive": p, "negative": q, "pair_credit": wins, "auc": wins / (p * q)}
+
+
+def average_precision(scores, labels):
+    """Stepwise average precision, grouping tied scores at each threshold."""
+    labels = np.asarray(labels, dtype=bool)
+    scores = np.asarray(scores, dtype=np.float64)
+    p = int(labels.sum())
+    if p == 0 or not np.isfinite(scores).all():
+        raise ValueError("average precision requires finite scores and positives")
+    order = np.argsort(-scores, kind="mergesort")
+    sorted_scores = scores[order]
+    sorted_labels = labels[order]
+    distinct = np.r_[np.flatnonzero(np.diff(sorted_scores)), len(sorted_scores) - 1]
+    tps = np.cumsum(sorted_labels)[distinct]
+    prec = tps / (distinct + 1)
+    rec = tps / p
+    d_rec = np.diff(np.r_[0.0, rec])
+    return float(np.sum(d_rec * prec))
+
+
+def brightness_rank(scores, observed):
+    """Spearman rank correlation between predicted scores and signed differences."""
+    scores = np.asarray(scores, dtype=np.float64)
+    observed = np.asarray(observed, dtype=np.float64)
+    if len(scores) < 2 or not (np.isfinite(scores).all() and np.isfinite(observed).all()):
+        raise ValueError("Spearman rank requires at least two finite observations")
+    return {"pixels": len(scores), "rho": float(spearmanr(scores, observed).statistic)}
 
 
 def error(pred, truth):

@@ -19,6 +19,7 @@ jobs:
         run: |
           python -m heliofield.audit
           python -m heliofield.audit results/metrics.json
+          python -m heliofield.controls
           python -m heliofield.stability
           python -m tools.build_explorer --check
           node --check docs/app.js

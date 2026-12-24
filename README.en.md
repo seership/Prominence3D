@@ -49,6 +49,41 @@ Across all five runs, the mean off-limb **ROC AUC was 0.8921**, with a range of 
 
 [Slide between observation and prediction](https://seership.github.io/Prominence3D/?lang=en&seed=304&layout=split#holdout) · [Inspect all five seeds](https://seership.github.io/Prominence3D/?lang=en#validation)
 
+### What the third view actually tests: geometry controls and internal brightness
+
+Comparing the archived two-view fit (seed 304, step 800) against **zero-training geometric controls** separates how much of the held-out EUVI agreement comes from geometry versus intensity fitting:
+
+[![Left: EUVI silhouette IoU across support padding widths (G0–G3) and emission cores (N85–N95). Middle and right: predicted vs observed EUVI fractional brightness ranks on the 617 accessible target pixels for uniform path length and the learned neural field.](results/controls.png)](https://seership.github.io/Prominence3D/?lang=en#controls)
+
+- **Why full-crop ROC AUC barely varies**: Among 41,796 off-limb pixels (779 target, 41,017 non-target), the projected two-view support $U = G_3$ covers 617 target and 483 background pixels. Only **0.93%** ($298{,}011 / 31{,}952{,}243$) of all positive–negative pairs have both rays inside $U$; the remaining **99.07%** are fixed by the shared geometric zero set, giving the exact identity $A_{\text{all}} = 0.885469 + 0.009327\,A_U$. Even opposite internal orderings shift full-crop AUC by less than 0.01.
+- **Mask separation vs. brightness ordering reverse**: Restricting binary target classification to $U$ (1,100 pixels), a **uniform-emission path-length control $L$** (chord length through $S_3$, no intensity fitting) outperforms the learned field (inside-$U$ AUC **0.785** vs. **0.725**; inside-$U$ AP **0.843** vs. **0.713**). For **observed brightening order**, the comparison flips: on the **617 accessible target pixels** ($H = U \cap T$, holding both geometric reach and target membership fixed), Spearman's $\rho$ rises from **0.283** for $L$ to **0.659** for the neural field $B$ (and **0.658** under exact piecewise-constant voxel integration $B^{\text{grid}}$, $|\Delta\rho| < 0.001$).
+- **Silhouette IoU depends on pre-optimization padding**: The 90% core (`N90`, IoU **0.5226**) improves over the 3-pixel padded support (`G3`, **0.4889**) by 3.37 percentage points, yet sits slightly below the **unpadded geometric intersection** (`G0`, IoU **0.5249**); at nearly matched area, `N90` (870 px) vs. `G1` (863 px) is 0.5226 vs. 0.5176. Translating the EUVI target polygon over $[-2, 2]^2$ pixels (25 placements matching the ~6.3 Mm motion scale over the 22.16 s exposure span), `N90` beats `G3` in 19/25 placements but beats `G0` in only 6/25.
+
+In this snapshot, the clearest evidence added by intensity fitting is **ordering brightness within the accessible prominence**, not the ~0.89 off-limb AUC.
+
+<details>
+<summary><strong>Padding widths (G0–G3), uniform path-length control and brightness ranks</strong></summary>
+
+| Mask | Voxels | Area | Hits | Precision | Recall | IoU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| G0 (0 px padding) | 23,175 | 752 | 527 | 0.701 | 0.677 | **0.5249** |
+| G1 (1 px padding) | 30,347 | 863 | 560 | 0.649 | 0.719 | 0.5176 |
+| G2 (2 px padding) | 38,415 | 970 | 589 | 0.607 | 0.756 | 0.5078 |
+| G3 (3 px padding, training support) | 49,331 | 1,100 | 617 | 0.561 | 0.792 | 0.4889 |
+| N85 (85% emission core) | 14,287 | 796 | 532 | 0.668 | 0.683 | 0.5101 |
+| N90 (90% emission core) | 17,279 | 870 | 566 | 0.651 | 0.727 | 0.5226 |
+| N95 (95% emission core) | 23,204 | 971 | 595 | 0.613 | 0.764 | 0.5152 |
+
+| Score | Off-limb AUC | Off-limb AP | Inside-$U$ AUC | Inside-$U$ AP | Spearman $\rho$ ($U$, 1,100) | Spearman $\rho$ ($T$, 779) | Spearman $\rho$ ($H=U\cap T$, 617) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Uniform path length $L$ (untrained) | 0.89279 | **0.672** | **0.785** | **0.843** | 0.545 | 0.266 | 0.283 |
+| Neural field $B$ (128 samples) | 0.89223 | 0.569 | 0.725 | 0.713 | **0.705** | **0.488** | **0.659** |
+| Exact voxel integral $B^{\text{grid}}$ | 0.89222 | 0.569 | 0.724 | 0.713 | 0.705 | 0.488 | 0.658 |
+
+Full counts and shift perturbation bounds are recorded in [results/controls.json](results/controls.json) and verified with the standard library alone via `python -m heliofield.controls`.
+
+</details>
+
 <details>
 <summary><strong>Five runs, three thresholds and pixel counts</strong></summary>
 
@@ -89,11 +124,12 @@ Three-view validation uses staggered 4 × 4 detector blocks. The two branches sh
 
 ## Inspect and verify locally
 
-Download the repository and open [docs/index.html](docs/index.html) offline. Python 3.11+ and the standard library are enough to check the [training record](results/retraining.json), [archived metrics](results/metrics.json) and [five-run study](results/seeds.json).
+Download the repository and open [docs/index.html](docs/index.html) offline. Python 3.11+ and the standard library are enough to check the [training record](results/retraining.json), [archived metrics](results/metrics.json), [geometry controls and AUC decomposition](results/controls.json) and [five-run study](results/seeds.json).
 
 ```bash
 python -m heliofield.audit
 python -m heliofield.audit results/metrics.json
+python -m heliofield.controls
 python -m heliofield.stability
 ```
 

@@ -440,11 +440,37 @@
         </div>
       </div>
 
+      <section class="card controls-card" id="controls" aria-labelledby="controls-heading">
+        <div class="controls-head">
+          <div>
+            <p class="eyebrow mono">ARCHIVED FIT · SEED 304 · STEP 800 · GEOMETRY VS INTENSITY</p>
+            <h3 id="controls-heading" data-en="What the third view actually tests">几何对照与内部亮度检验</h3>
+            <p class="lede" data-en="Comparing the archived two-view fit against untrained geometry controls (unpadded supports G0–G3 and uniform path length L) separates geometric reach from brightness ordering.">把已有双视角模型与无需训练的几何对照（不同扩张宽度 G0–G3 与均匀视线长度 L）并列检验，可拆清几何约束与强度拟合各自的贡献。</p>
+          </div>
+        </div>
+
+        <div class="controls-kpis" id="controls-kpis"></div>
+
+        <div class="controls-grid">
+          <div>
+            <h4 data-en="Support padding (G0–G3) vs emission core (N85–N95)">支撑域扩张宽度（G0–G3）与发射核心（N85–N95）</h4>
+            <div class="mini-table mono" id="controls-masks"></div>
+          </div>
+          <div>
+            <h4 data-en="Binary separation vs brightness rank (L vs B vs B_grid)">轮廓区分与内部亮度排序（L vs B vs B_grid）</h4>
+            <div class="mini-table mono" id="controls-scores"></div>
+          </div>
+        </div>
+
+        <p class="table-note" id="controls-note"></p>
+      </section>
+
       <footer class="page-foot">
         <strong>Prominence3D</strong>
         <span>
           <a href="https://github.com/seership/Prominence3D/blob/main/METHODS.md" target="_blank" rel="noopener" data-en="Methods ↗">方法说明 ↗</a> ·
           <a href="https://github.com/seership/Prominence3D/blob/main/results/seeds.json" target="_blank" rel="noopener" data-en="Metrics JSON ↗">实验指标 ↗</a> ·
+          <a href="https://github.com/seership/Prominence3D/blob/main/results/controls.json" target="_blank" rel="noopener" data-en="Controls JSON ↗">对照数据 ↗</a> ·
           <a href="https://github.com/seership/Prominence3D" target="_blank" rel="noopener" data-en="Source code ↗">源代码 ↗</a>
         </span>
       </footer>

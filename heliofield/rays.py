@@ -127,3 +127,46 @@ class Grid:
                 spans[r[first], 0] = left[keep][first]
                 spans[r[last], 1] = right[keep][last]
         return spans, hits
+
+    def integrate(self, frame: Frame, volume: np.ndarray | None = None) -> np.ndarray:
+        """Exact piecewise-constant ray integral through the active support voxels.
+
+        Passing ``volume=None`` integrates unit emission and yields the uniform
+        path-length control ``L`` in solar radii.
+        """
+        if volume is not None and volume.shape != self.mask.shape:
+            raise ValueError("volume shape must match grid mask")
+        n = len(frame.xy)
+        out = np.zeros(n, dtype=np.float64)
+        dim = np.asarray(self.mask.shape)
+        lo = self.lower - frame.origin
+        hi = lo + dim * self.pitch
+        d = np.asarray(frame.direction, dtype=np.float64)
+        parallel = d == 0
+        safe = np.where(parallel, 1.0, d)
+        t0, t1 = lo / safe, hi / safe
+        enter = np.where(parallel, -np.inf, np.minimum(t0, t1)).max(axis=1)
+        leave = np.where(parallel, np.inf, np.maximum(t0, t1)).min(axis=1)
+        near, far = np.maximum(enter, frame.near), np.minimum(leave, frame.far)
+        outside = (parallel & ((lo > 0) | (hi <= 0))).any(axis=1)
+        valid = np.flatnonzero((far > near) & ~outside)
+        faces = [lo[k] + np.arange(1, dim[k]) * self.pitch for k in range(3)]
+        for start in range(0, len(valid), 512):
+            ids = valid[start:start + 512]
+            a, b = near[ids, None], far[ids, None]
+            cuts = [np.where(parallel[ids, k, None], b, f / safe[ids, k, None])
+                    for k, f in enumerate(faces)]
+            t = np.sort(np.clip(np.hstack([a, *cuts, b]), a, b), axis=1)
+            row, col = np.nonzero(np.diff(t, axis=1) > 1e-10)
+            left, right = t[row, col], t[row, col + 1]
+            ray = ids[row]
+            mid = (left + right) / 2
+            cell = np.floor((mid[:, None] * d[ray] - lo) / self.pitch).astype(int)
+            ix, iy, iz = cell.clip(0, dim - 1).T
+            keep = self.mask[ix, iy, iz]
+            if keep.any():
+                weights = right[keep] - left[keep]
+                if volume is not None:
+                    weights = weights * volume[ix[keep], iy[keep], iz[keep]]
+                out += np.bincount(ray[keep], weights=weights, minlength=n)
+        return out

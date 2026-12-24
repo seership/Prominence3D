@@ -103,7 +103,7 @@ async function share(camera) {
 }
 
 // ---------- validation (5 runs + EUVI holdout comparator) ----------
-const {runs, geometry} = experiment;
+const {runs, geometry, controls} = experiment;
 const baseline = geometry[0] / geometry.reduce((a, b) => a + b);
 const levels = ["85", "90", "95"];
 let level = levels.includes(options.get("level")) ? options.get("level") : "90";
@@ -242,6 +242,77 @@ function updateValidation() {
     bar.style.width = width + "%";
     bar.style.left = (diff < 0 ? 50 - width : 50) + "%";
   });
+  updateControls();
+}
+
+function updateControls() {
+  if (!controls || !byId("controls-kpis")) return;
+  const d = controls.decomposition;
+  const sLen = controls.scores.length;
+  const sNet = controls.scores.network;
+  const g0 = controls.masks.find(m => m.name === "G0");
+  const n90 = controls.masks.find(m => m.name === "N90");
+  const kpis = [
+    {
+      label: t("支撑域内正负样本对占比", "Off-limb pairs inside support U"),
+      value: (d.shared_pair_fraction * 100).toFixed(2) + "%",
+      sub: `A_all = ${d.fixed_auc_floor.toFixed(4)} + ${d.shared_pair_fraction.toFixed(4)} · A_U`
+    },
+    {
+      label: t("支撑域内区分 AUC (L vs B)", "Inside-U AUC (L vs B)"),
+      value: `${sLen.in_auc.toFixed(3)} vs ${sNet.in_auc.toFixed(3)}`,
+      sub: t("均匀长度对照 L 更易区分边界", "Uniform path length L leads mask AUC")
+    },
+    {
+      label: t("可达目标亮度排序 ρ (n=617)", "Target brightness ρ (H, n=617)"),
+      value: `${sLen.rho_h.toFixed(3)} → ${sNet.rho_h.toFixed(3)}`,
+      sub: t("神经发射场 B 显著改善内部明暗次序", "Neural field B doubles internal rank order")
+    },
+    {
+      label: t("未扩张 G0 vs 90% 核心 N90", "Unpadded G0 vs N90 IoU"),
+      value: `${g0.iou.toFixed(4)} vs ${n90.iou.toFixed(4)}`,
+      sub: t("[-2,2]² 平移: N90 胜 G3 19/25, 胜 G0 6/25", "[-2,2]² shifts: N90 > G3 19/25, > G0 6/25")
+    }
+  ];
+  byId("controls-kpis").innerHTML = kpis.map(item =>
+    `<div class="ctrl-kpi"><span>${item.label}</span><strong class="mono">${item.value}</strong><small>${item.sub}</small></div>`
+  ).join("");
+
+  const maskHeader = [
+    t("轮廓", "Mask"), t("体素", "Voxels"), t("面积", "Area"),
+    t("命中", "Hits"), "IoU"
+  ];
+  byId("controls-masks").innerHTML =
+    `<div class="mini-row mini-head">${maskHeader.map(h => `<span>${h}</span>`).join("")}</div>` +
+    controls.masks.map(m =>
+      `<div class="mini-row${m.name === "G0" || m.name === "N90" ? " hi" : ""}">` +
+      `<span>${m.name}</span><span>${m.voxels.toLocaleString("en-US")}</span>` +
+      `<span>${m.area}</span><span>${m.hits}</span><span>${m.iou.toFixed(4)}</span></div>`
+    ).join("");
+
+  const scoreHeader = [
+    t("评分", "Score"), t("外 AUC", "Off AUC"), t("内 AUC", "U AUC"),
+    t("内 AP", "U AP"), "ρ(H)"
+  ];
+  const scoreNames = {
+    length: t("均匀长度 L", "Path length L"),
+    network: t("神经场 B", "Neural field B"),
+    voxel: t("体素积分 B_grid", "Voxel grid")
+  };
+  byId("controls-scores").innerHTML =
+    `<div class="mini-row mini-head">${scoreHeader.map(h => `<span>${h}</span>`).join("")}</div>` +
+    ["length", "network", "voxel"].map(k => {
+      const s = controls.scores[k];
+      return `<div class="mini-row${k === "network" ? " hi" : ""}">` +
+        `<span>${scoreNames[k]}</span><span>${s.off_auc.toFixed(5)}</span>` +
+        `<span>${s.in_auc.toFixed(3)}</span><span>${s.in_ap.toFixed(3)}</span>` +
+        `<span>${s.rho_h.toFixed(3)}</span></div>`;
+    }).join("");
+
+  byId("controls-note").textContent = t(
+    "结论：在 41,796 个日面外像素中，99.07% 的正负配对由共享几何支撑域 U（1,100 像素）直接决定。均匀视线长度 L 在支撑域内更易区分目标轮廓，但神经发射场 B 将 617 个可达目标像素（H = U ∩ T）的亮度 Spearman 相关从 0.283 提升至 0.659；精确体素积分与 128 点射线采样相差小于 0.001。",
+    "Takeaway: Across 41,796 off-limb pixels, 99.07% of positive–negative pairs are fixed by the shared geometric support U (1,100 px). Uniform path length L separates the binary mask better inside U, while the learned neural field B lifts Spearman brightness correlation on the 617 accessible target pixels (H = U ∩ T) from 0.283 to 0.659; exact voxel integration agrees within 0.001."
+  );
 }
 
 // ---------- image lightbox dialog ----------
@@ -272,7 +343,7 @@ function resolveInitialTab() {
   const fromQuery = options.get("tab");
   if (validTabs.includes(fromQuery)) return fromQuery;
   const h = location.hash.replace(/^#/, "");
-  if (h === "runs" || h === "holdout") return "validation";
+  if (h === "runs" || h === "holdout" || h === "controls") return "validation";
   if (validTabs.includes(h)) return h;
   return "field";
 }
@@ -323,8 +394,9 @@ function setTab(tab, updateHash = true) {
   }
   updateBarHeight();
   if (is3D) stage.redraw();
-  if (tab === "validation" && location.hash === "#holdout") {
-    requestAnimationFrame(() => byId("holdout").scrollIntoView({block: "start"}));
+  if (tab === "validation" && (location.hash === "#holdout" || location.hash === "#controls")) {
+    const target = byId(location.hash.slice(1));
+    if (target) requestAnimationFrame(() => target.scrollIntoView({block: "start"}));
   }
 }
 

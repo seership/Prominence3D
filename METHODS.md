@@ -60,6 +60,25 @@ python -m heliofield.stability --train private/two
 
 ROC AUC measures pairwise ordering on the off-limb detector, where many negatives lie outside the support. IoU compares the geometry of a binary projection at a specific cumulative emission fraction. A similar AUC can coexist with very different IoU values. Report both and retain the failed runs.
 
+## Geometry controls, ROC decomposition and brightness ranking
+
+To separate geometric reach from intensity fitting in the archived two-view EUVI holdout (seed 304, step 800), [results/controls.json](results/controls.json) evaluates three additional controls against the same EUVI reference polygon $T$ (779 pixels) and signed background-subtracted brightness $D$:
+
+- **Support padding sensitivity ($G_0$–$G_3$).** Define $S_p = \{\mathbf{x}\in V : \max(d_{\mathrm{AIA}}(\mathbf{x}), d_{\mathrm{EUI}}(\mathbf{x})) \le p\}$ for $p = 0, 1, 2, 3$ pixels, where $d_v(\mathbf{x})$ is the Euclidean pixel distance from the nearest projected pixel to the training polygon $M_v$. Projecting $S_p$ into EUVI yields masks $G_p$ ($G_3 = U$ is the training support). Comparing `N90` against `G0`–`G3`—and under deterministic integer translations of $T$ in $[-w, w]^2$ for $w \in \{1, 2, 3\}$ pixels—quantifies how much apparent IoU gain stems from pre-optimization mask dilation and registration timing (22.16 s at 1 AU, ~6.3 Mm leading-edge displacement).
+- **Uniform-emission path-length control ($L$) and exact voxel integration ($B^{\mathrm{grid}}$).** Sorting all grid-plane intersections along each EUVI ray gives exact chord segments $\ell_{ij}$ in every active voxel $j \in S_3$ (implemented in `Grid.integrate` in [heliofield/rays.py](heliofield/rays.py)). Integrating unit emission yields the zero-training chord-length prediction $L_i = \sum_{j \in S_3} \ell_{ij}$; integrating voxel-center network values yields $B_i^{\mathrm{grid}} = \sum_{j \in S_3} \ell_{ij}\epsilon_\theta(\mathbf{x}_j)$, which checks sensitivity to 128-sample ray marching ($B_i$).
+- **Exact off-limb ROC-AUC decomposition.** Because $L$, $B$ and $B^{\mathrm{grid}}$ are all strictly positive on $U = G_3$ and identically zero outside $U$, partitioning all positive–negative pairs by membership in $U$ gives
+
+$$
+A_{\mathrm{all}} = a(1-b) + \tfrac{1}{2}(1-a)(1-b) + ab\,A_U,
+$$
+
+where $a = |U \cap T| / |T| = 617 / 779$ and $b = |U \setminus T| / |\text{off-limb} \setminus T| = 483 / 41{,}017$. Only $ab = 0.009327$ (**0.93%**) of all off-limb pairs lie inside $U$, fixing $A_{\mathrm{all}} = 0.885469 + 0.009327\,A_U$. Evaluating binary discrimination inside $U$ (AUC and average precision) alongside Spearman rank correlation $\rho$ with signed EUVI brightening on $U$ (1,100 px), $T$ (779 px) and $H = U \cap T$ (617 px) isolates what intensity fitting actually adds.
+
+```bash
+# Audit every mask count, AUC decomposition identity and cross-check with metrics.json
+python -m heliofield.controls
+```
+
 ## The interactive figures
 
 [Open the explorer](https://seership.github.io/Prominence3D/?lang=en) or open [docs/index.html](docs/index.html) from a local checkout. It needs no server or model downloads. The first scene shows two connected components of the archived three-view fit at one observation time. Drag to rotate, press the arrow keys to change angles, use + and − to zoom, and press Home to reset.
