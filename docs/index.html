@@ -93,7 +93,7 @@
     <div class="brand">
       <img src="mark.svg?v=2" width="38" height="38" alt="">
       <h1>Prominence3D</h1>
-      <span data-en="3D solar prominence neural field">日珥喷发的三维神经场重建</span>
+      <span data-en="Neural emission fields for solar prominences">日珥三维神经发射场重建</span>
     </div>
 
     <div class="date" id="eventSwitcher" aria-label="Reconstructed event">
@@ -176,8 +176,8 @@
         <span><span data-en="Zoom">缩放</span> <output id="zoomOut" for="zoomRange">1.0×</output></span>
         <input type="range" id="zoomRange" min="0.6" max="2.5" step="0.05" value="1" aria-label="Zoom">
       </label>
-      <label><input type="checkbox" id="play"> <span data-en="Rotate slowly">自动旋转</span></label>
-      <label><input type="checkbox" id="sidePanelToggle"> <span id="sidePanelLabel" data-en="70-min AIA strip">70 分钟演进小窗</span></label>
+      <label><input type="checkbox" id="play"> <span data-en="Auto-rotate">自动旋转</span></label>
+      <label><input type="checkbox" id="sidePanelToggle"> <span id="sidePanelLabel" data-en="70-minute AIA series">70 分钟 AIA 序列</span></label>
     </details>
 
     <details open>
@@ -265,7 +265,7 @@
       </div>
       <p class="sp-lead" id="miniAiaDesc"></p>
       <div id="miniAiaChips" class="seg mini-chips"></div>
-      <button type="button" id="openEvolutionBtn" class="primary full-btn" data-en="Open full 118-frame time series →">打开完整 118 帧喷发演化 →</button>
+      <button type="button" id="openEvolutionBtn" class="primary full-btn" data-en="View all 118 frames →">查看全部 118 帧 →</button>
     </div>
   </aside>
 
@@ -306,8 +306,8 @@
       <div class="page-head">
         <div>
           <p class="eyebrow mono">2023-03-07 · SDO / AIA · 304 Å · 118 FRAMES</p>
-          <h2 data-en="70 minutes of a solar eruption">日珥喷发的 70 分钟</h2>
-          <p class="lede" data-en="Follow the rising prominence in 118 AIA observations, typically 36 seconds apart. Select any of the seven thumbnails to jump to that moment.">118 帧 AIA 实拍记录了日珥从太阳边缘升起、向外扩展的过程，多数相邻画面间隔 36 秒。点击缩略图可跳到七个关键时刻。</p>
+          <h2 data-en="SDO/AIA time series">SDO/AIA 观测序列</h2>
+          <p class="lede" data-en="The 70-minute sequence contains 118 SDO/AIA observations, typically 36 seconds apart. Select one of the seven thumbnails to jump to that exposure.">SDO/AIA 在 70 分钟内记录了 118 帧观测，多数相邻曝光间隔 36 秒。选择下方七幅缩略图之一可跳转到对应时刻。</p>
         </div>
         <button type="button" class="back-3d" data-goto="field" data-en="← Back to 3D viewer">← 返回三维重建</button>
       </div>
@@ -359,8 +359,8 @@
       <div class="page-head">
         <div>
           <p class="eyebrow mono">2023-03-07 · HOLDOUT VALIDATION · STEREO-A / EUVI</p>
-          <h2 data-en="Five training runs &amp; held-out EUVI comparison">五次训练稳定性与 EUVI 留出对照</h2>
-          <p class="lede" data-en="Five separate two-view fits (AIA + EUI) share the same cameras, split and 1,600 steps while holding EUVI out of selection and training. Select a run to inspect its EUVI prediction and contour errors.">针对 2023-03-07 喷发，用 AIA 与 EUI 做五次独立双视角训练，固定相机、划分与 1,600 步优化预算，完全留出 EUVI 视角。点击任意一行即可检查该种子的 EUVI 预测与轮廓误差。</p>
+          <h2 data-en="Held-out EUVI validation">EUVI 留出验证</h2>
+          <p class="lede" data-en="Five two-view fits of the 7 March 2023 eruption used the same AIA and EUI observations, data split and budget of 1,600 optimization steps. EUVI was excluded from training and checkpoint selection. Select a row to inspect the prediction and silhouette errors for that run.">2023 年 3 月 7 日的五次双视角训练使用相同的 AIA 和 EUI 观测、数据划分和 1,600 步优化预算，EUVI 未参与训练和选模。选择表格中的一行可查看对应的预测与轮廓误差。</p>
         </div>
         <button type="button" class="back-3d" data-goto="field" data-en="← Back to 3D viewer">← 返回三维重建</button>
       </div>
@@ -444,8 +444,8 @@
         <div class="controls-head">
           <div>
             <p class="eyebrow mono">ARCHIVED FIT · SEED 304 · STEP 800 · GEOMETRY VS INTENSITY</p>
-            <h3 id="controls-heading" data-en="What the third view actually tests">几何对照与内部亮度检验</h3>
-            <p class="lede" data-en="Comparing the archived two-view fit against untrained geometry controls (unpadded supports G0–G3 and uniform path length L) separates geometric reach from brightness ordering.">把已有双视角模型与无需训练的几何对照（不同扩张宽度 G0–G3 与均匀视线长度 L）并列检验，可拆清几何约束与强度拟合各自的贡献。</p>
+            <h3 id="controls-heading" data-en="Geometric controls and internal brightness ranking">几何对照与内部亮度排序</h3>
+            <p class="lede" data-en="These comparisons use the archived two-view fit (seed 304, step 800). G0–G3 correspond to support padding of 0 to 3 pixels; the uniform-emission control L predicts brightness from the total path length through the support.">以下对照采用已有双视角模型（种子 304，第 800 步）。G0–G3 对应 0 至 3 像素的支撑域扩张宽度，均匀发射对照 L 以视线穿过支撑域的总长度预测亮度。</p>
           </div>
         </div>
 
@@ -453,11 +453,11 @@
 
         <div class="controls-grid">
           <div>
-            <h4 data-en="Support padding (G0–G3) vs emission core (N85–N95)">支撑域扩张宽度（G0–G3）与发射核心（N85–N95）</h4>
+            <h4 data-en="Support padding and emission cores">支撑域扩张宽度与发射核心</h4>
             <div class="mini-table mono" id="controls-masks"></div>
           </div>
           <div>
-            <h4 data-en="Binary separation vs brightness rank (L vs B vs B_grid)">轮廓区分与内部亮度排序（L vs B vs B_grid）</h4>
+            <h4 data-en="Target classification and brightness ranking">目标分类与亮度排序</h4>
             <div class="mini-table mono" id="controls-scores"></div>
           </div>
         </div>

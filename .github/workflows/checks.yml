@@ -27,6 +27,7 @@ jobs:
           node --check docs/surfaces.js
           node --check docs/renderer.js
           node --check docs/viewer.js
+          node --check tools/render_readme.cjs
       - name: Install CPU dependencies
         run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu

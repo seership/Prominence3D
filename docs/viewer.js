@@ -48,14 +48,14 @@ function setupStage({byId, t, options, share, getTheme}) {
       info: () => [
         [t("观测时间", "Timestamp"), "2023-03-07 20:25 UTC"],
         [t("波段", "Band"), "304 Å (He II)"],
-        [t("观测卫星", "Spacecraft"), "AIA · EUVI · EUI"],
+        [t("观测仪器", "Instruments"), "AIA · EUVI · EUI"],
         [t("分支 01 峰值", "Branch 01 peak"), "139.95 Mm (57.8%)"],
         [t("分支 02 峰值", "Branch 02 peak"), "132.97 Mm (21.8%)"],
         [t("坐标系", "Frame"), "HCI"]
       ],
       summary: () => t(
-        "三颗卫星同步捕获同一次日珥喷发，沿视线积分拟合三维发射场，分辨出两条走向不同的分支。",
-        "Three spacecraft captured the same eruption. Line-of-sight integration fits a 3D neural emission field resolving two distinct branches."
+        "三维发射场由 SDO/AIA、STEREO-A/EUVI 与 Solar Orbiter/EUI 的同期观测联合拟合，橙色与青色区分两个主要连通分支。",
+        "The 3D emission field was fitted jointly to near-simultaneous SDO/AIA, STEREO-A/EUVI and Solar Orbiter/EUI observations. Orange and blue identify the two main connected branches."
       )
     },
     "north-arc": {
@@ -82,8 +82,8 @@ function setupStage({byId, t, options, share, getTheme}) {
         [t("包络发射量", "Enclosed flux"), "90% (72.6% + 17.4%)"]
       ],
       summary: () => t(
-        "SDO 与 Solar Orbiter 相隔 165.8° 观测该喷发。旋转模型可看到两个分开的发射区在投影中叠成一道北弧。",
-        "SDO and Solar Orbiter viewed the eruption 165.8° apart. Rotate the model to see two separate emission regions overlap into a north arc."
+        "SDO 与 Solar Orbiter 观测方向相隔 165.8°。两个主要发射区在默认视角下重叠，切换到侧面视角可见其间的间隙。",
+        "SDO and Solar Orbiter observed the eruption 165.8° apart. The two main emitting regions overlap in the default view; the side view shows the gap between them."
       )
     }
   };

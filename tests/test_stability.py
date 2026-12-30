@@ -4,6 +4,7 @@ import copy
 import csv
 import json
 from pathlib import Path
+import re
 import unittest
 
 import numpy as np
@@ -82,6 +83,18 @@ class DisplayTests(unittest.TestCase):
             for i in range(preview.n_frames):
                 preview.seek(i)
                 self.assertGreater(preview.info.get("duration", 0), 0, f"frame {i}")
+
+    def test_readme_hero(self):
+        with Image.open(ROOT / "results/branches.png") as hero:
+            self.assertEqual(hero.format, "PNG")
+            self.assertEqual(hero.size, (2000, 960))
+            self.assertEqual(getattr(hero, "n_frames", 1), 1)
+        for name in ("README.md", "README.en.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertEqual(len(re.findall(r"!\[[^\]]*\]\(results/branches\.png\)", text)), 1, name)
+            self.assertEqual(len(re.findall(r"(?<!!)\[[^\]]*\]\(results/orbit\.gif\)", text)), 1, name)
+            self.assertEqual(len(re.findall(r"!\[[^\]]*\]\(results/orbit\.gif\)", text)), 0, name)
+            self.assertIsNone(re.search(r"<img\b[^>]*results/orbit\.gif", text), name)
 
     def test_every_error_map_matches_the_report(self):
         runs, _ = load_runs(ROOT / "results")

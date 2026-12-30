@@ -51,7 +51,7 @@ function setSidePanel(open) {
   byId("spOpenFull").hidden = currentTab !== "field";
   byId("spTitle").textContent = currentTab === "north-arc"
     ? t("双视角观测对照", "Two-view observations")
-    : t("70 分钟 AIA 演进", "70-min AIA strip");
+    : t("70 分钟 AIA 序列", "70-minute AIA series");
   stage.redraw();
 }
 
@@ -226,8 +226,8 @@ function updateValidation() {
   byId("recall").textContent = percent(tp / (tp + fn));
   byId("auc").textContent = selected.auc.toFixed(4);
   byId("tradeoff").textContent = t(
-    "种子 " + selected.seed + " 在 " + level + "% 档命中 " + tp + " 个目标像素。与几何基线相比，误报减少 " + (geometry[1] - fp) + " 个，漏检增加 " + (fn - geometry[2]) + " 个。",
-    "Seed " + selected.seed + " at " + level + "% finds " + tp + " target pixels. It produces " + (geometry[1] - fp) + " fewer false positives and misses " + (fn - geometry[2]) + " more pixels than geometry alone."
+    "种子 " + selected.seed + "，累计发射量 " + level + "%。命中 " + tp + " 个目标像素；与几何基线相比，误报减少 " + (geometry[1] - fp) + " 个，漏检增加 " + (fn - geometry[2]) + " 个。",
+    "Seed " + selected.seed + ", " + level + "% cutoff. The prediction overlaps " + tp + " target pixels, with " + (geometry[1] - fp) + " fewer false positives and " + (fn - geometry[2]) + " more misses than the geometric baseline."
   );
   rows.forEach((row, i) => {
     const diff = scores[i] - baseline;
@@ -254,24 +254,24 @@ function updateControls() {
   const n90 = controls.masks.find(m => m.name === "N90");
   const kpis = [
     {
-      label: t("支撑域内正负样本对占比", "Off-limb pairs inside support U"),
+      label: t("双方均在 U 内的正负样本对", "Positive–negative pairs within U"),
       value: (d.shared_pair_fraction * 100).toFixed(2) + "%",
-      sub: `A_all = ${d.fixed_auc_floor.toFixed(4)} + ${d.shared_pair_fraction.toFixed(4)} · A_U`
+      sub: `A_all ≈ ${d.fixed_auc_floor.toFixed(4)} + ${d.shared_pair_fraction.toFixed(4)} · A_U`
     },
     {
-      label: t("支撑域内区分 AUC (L vs B)", "Inside-U AUC (L vs B)"),
-      value: `${sLen.in_auc.toFixed(3)} vs ${sNet.in_auc.toFixed(3)}`,
-      sub: t("均匀长度对照 L 更易区分边界", "Uniform path length L leads mask AUC")
+      label: t("支撑域内 AUC（L / B）", "AUC within U (L / B)"),
+      value: `${sLen.in_auc.toFixed(3)} / ${sNet.in_auc.toFixed(3)}`,
+      sub: t("L 为均匀发射对照", "L assumes uniform emission")
     },
     {
-      label: t("可达目标亮度排序 ρ (n=617)", "Target brightness ρ (H, n=617)"),
+      label: t("目标亮度秩相关 ρ（617 个像素）", "Brightness rank correlation ρ (617 px)"),
       value: `${sLen.rho_h.toFixed(3)} → ${sNet.rho_h.toFixed(3)}`,
-      sub: t("神经发射场 B 显著改善内部明暗次序", "Neural field B doubles internal rank order")
+      sub: t("L 与 B 的 Spearman 秩相关", "Spearman correlation for L and B")
     },
     {
-      label: t("未扩张 G0 vs 90% 核心 N90", "Unpadded G0 vs N90 IoU"),
-      value: `${g0.iou.toFixed(4)} vs ${n90.iou.toFixed(4)}`,
-      sub: t("[-2,2]² 平移: N90 胜 G3 19/25, 胜 G0 6/25", "[-2,2]² shifts: N90 > G3 19/25, > G0 6/25")
+      label: t("轮廓 IoU（G0 / N90）", "Silhouette IoU (G0 / N90)"),
+      value: `${g0.iou.toFixed(4)} / ${n90.iou.toFixed(4)}`,
+      sub: t("[-2,2]² 共 25 种平移：N90 高于 G3 19 次，高于 G0 6 次", "25 shifts in [-2,2]²: N90 > G3 in 19, > G0 in 6")
     }
   ];
   byId("controls-kpis").innerHTML = kpis.map(item =>
@@ -310,8 +310,8 @@ function updateControls() {
     }).join("");
 
   byId("controls-note").textContent = t(
-    "结论：在 41,796 个日面外像素中，99.07% 的正负配对由共享几何支撑域 U（1,100 像素）直接决定。均匀视线长度 L 在支撑域内更易区分目标轮廓，但神经发射场 B 将 617 个可达目标像素（H = U ∩ T）的亮度 Spearman 相关从 0.283 提升至 0.659；精确体素积分与 128 点射线采样相差小于 0.001。",
-    "Takeaway: Across 41,796 off-limb pixels, 99.07% of positive–negative pairs are fixed by the shared geometric support U (1,100 px). Uniform path length L separates the binary mask better inside U, while the learned neural field B lifts Spearman brightness correlation on the 617 accessible target pixels (H = U ∩ T) from 0.283 to 0.659; exact voxel integration agrees within 0.001."
+    "日面外区域共有 41,796 个像素，投影支撑域 U 包含 1,100 个像素，几何约束决定了 99.07% 的正负样本对得分。均匀发射对照 L 在 U 内区分目标与背景的 AUC 较高；在 617 个可达目标像素（H = U ∩ T）上，L 与神经发射场 B 的亮度 Spearman 秩相关系数分别为 0.283 和 0.659，精确体素积分与 128 点射线采样相差小于 0.001。",
+    "The off-limb region contains 41,796 pixels, and the projected support U covers 1,100 pixels, fixing 99.07% of positive–negative pairs. The uniform-emission control L achieves a higher AUC for target classification within U; on the 617 accessible target pixels (H = U ∩ T), Spearman brightness correlation is 0.283 for L and 0.659 for the neural field B, with exact voxel integration agreeing with 128-sample ray marching within 0.001."
   );
 }
 
@@ -373,7 +373,7 @@ function setTab(tab, updateHash = true) {
     stage.setActive(true);
     byId("sidePanelLabel").textContent = tab === "north-arc"
       ? t("双视角观测对照", "Two-view observations")
-      : t("70 分钟演进小窗", "70-min AIA strip");
+      : t("70 分钟 AIA 序列", "70-minute AIA series");
     if (tab === "north-arc") {
       setSidePanel(!userClosedArcObs && window.innerWidth > 900);
     } else {
@@ -434,10 +434,10 @@ function translate() {
   });
   byId("sidePanelLabel").textContent = currentTab === "north-arc"
     ? t("双视角观测对照", "Two-view observations")
-    : t("70 分钟演进小窗", "70-min AIA strip");
+    : t("70 分钟 AIA 序列", "70-minute AIA series");
   byId("spTitle").textContent = currentTab === "north-arc"
     ? t("双视角观测对照", "Two-view observations")
-    : t("70 分钟 AIA 演进", "70-min AIA strip");
+    : t("70 分钟 AIA 序列", "70-minute AIA series");
   stage.sync();
   evolution.sync();
   updateValidation();

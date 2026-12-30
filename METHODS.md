@@ -103,7 +103,7 @@ All panels use one crop. Tests verify the same target positions across all 15 er
 
 ## README figures
 
-[The figure builder](tools/render_readme.cjs) uses the viewer's public meshes, projection atlases, observation tiles and light-theme color maps. Run these commands from the repository root with Node.js 22.12+ and npm to regenerate the four PNGs and the animated GIF in `results/`. No model weights are needed.
+[The figure builder](tools/render_readme.cjs) uses the viewer's public meshes, projection atlases, observation tiles and light-theme color maps. Run these commands from the repository root with Node.js 22.12+ and npm to regenerate `branches.png`, `evolution.png`, `north-arc.png`, `euvi.png` and `orbit.gif` in `results/`. No model weights are needed. The published `controls.png` is supplied separately; its aggregate statistics can be checked from `results/controls.json`.
 
 ```bash
 npm install --no-save --package-lock=false playwright@1.62.1 sharp@0.35.5
@@ -113,8 +113,8 @@ node tools/render_readme.cjs
 
 Set `BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge instead of downloading Chromium. Fonts and rasterization vary by platform.
 
-- [Orbit](results/orbit.gif) pairs a rendered isosurface with a line-of-sight projection. Both use the same center, physical scale, elevation and azimuth. The first frame is at 335° and the loop covers 72 views of a single instant.
-- [Branches](results/branches.png) pairs the AIA reference exposure with a freely chosen model orientation. The panels have different viewpoints. [Evolution](results/evolution.png) uses keyframes 1, 3, 4, 5 and 7 of the AIA strip.
+- [Branches](results/branches.png) shows the SDO/AIA reference exposure beside two views of the archived three-view reconstruction at +17° elevation and a shared physical scale (azimuths 285° and 335°). The AIA exposure has a different viewing direction. [Evolution](results/evolution.png) uses keyframes 1, 3, 4, 5 and 7 of the AIA strip.
+- [Orbit](results/orbit.gif) is a supplementary 72-frame animation pairing the rendered isosurface with a line-of-sight projection at identical center, physical scale, elevation and azimuth, starting at 335° and advancing 5° per frame.
 - [North arc](results/north-arc.png) shows two independently framed views of the same mesh and both cameras' observations and reprojections. The NRMSE values are within-camera validation scores.
 - [EUVI](results/euvi.png) uses the observation, prediction, geometry and 90% emission panels of the seed 304 atlas. Scores come from [the five-run study](results/seeds.json). The first two panels share a brightness mapping. Darker colors indicate higher excess intensity.
 

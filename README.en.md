@@ -1,58 +1,61 @@
 <h1 align="center"><img src="docs/mark.svg" width="38" alt=""> Prominence3D</h1>
 
-<p align="center"><strong>Reconstructing solar prominences in 3D from spacecraft observations in extreme ultraviolet</strong></p>
+<p align="center">3D reconstruction of solar prominences from multi-view extreme-ultraviolet observations</p>
+
 <p align="center">
-  <a href="https://seership.github.io/Prominence3D/?lang=en&amp;az=335&amp;el=8#field"><strong>Rotate the model</strong></a> ·
-  <a href="https://seership.github.io/Prominence3D/?lang=en#evolution">Watch the eruption</a> ·
+  <a href="https://seership.github.io/Prominence3D/?lang=en&amp;az=335&amp;el=17#field">Interactive 3D viewer</a> ·
+  <a href="https://seership.github.io/Prominence3D/?lang=en#evolution">70-minute time series</a> ·
   <a href="https://seership.github.io/Prominence3D/?lang=en#north-arc">North arc</a> ·
   <a href="https://seership.github.io/Prominence3D/?lang=en#validation">Validation</a> ·
   <a href="https://github.com/seership/Prominence3D/archive/refs/heads/main.zip">Download public ZIP</a> ·
   <a href="README.md">中文</a>
 </p>
 
-[![A rotating 3D surface and its projected emission at matching angles. The two branches overlap and separate as the viewpoint changes.](results/orbit.gif)](https://seership.github.io/Prominence3D/?lang=en&az=335&el=8#field)
+Prominence3D fits a 3D neural emission field in PyTorch to multi-view spacecraft observations and integrates along each camera's lines of sight to predict the observed brightening.
 
-**Two branches can look like one from a different angle.** The left panel shows the reconstructed surface. The right panel integrates emission along the same lines of sight. Both panels show a single instant on 7 March 2023, with the camera advancing 5° per frame.
+[![SDO/AIA 304 Å observation at 20:25 UTC on 7 March 2023 alongside two views of the archived three-view reconstruction. The orange and blue branches overlap at 285° azimuth and separate at 335°.](results/branches.png)](https://seership.github.io/Prominence3D/?lang=en&az=335&el=17#field)
 
-## Three spacecraft resolve two branches
+Left: SDO/AIA 304 Å reference exposure. Center and right: two views of the reconstructed surface at +17° elevation; rotating from 285° to 335° azimuth separates the two branches that overlap at 285°. Both model views differ from the AIA viewing direction.
 
-SDO, STEREO-A and Solar Orbiter captured the eruption from three directions at 304 Å. Prominence3D fits a neural field in PyTorch that assigns an emission strength to each point in space. Integrating through the field gives a prediction of the brightening seen by each camera.
+[Rotate the model](https://seership.github.io/Prominence3D/?lang=en&az=335&el=17#field) · [Inspect blue branch mesh](https://seership.github.io/Prominence3D/?lang=en&mode=mesh&b=2&az=24&el=17#field) · [View projected emission](https://seership.github.io/Prominence3D/?lang=en&mode=flux&az=335#field) · [360° surface and emission animation (5°/frame)](results/orbit.gif)
 
-[![SDO/AIA observation beside the three-view reconstruction. The two branches reach 139.95 and 132.97 Mm above the photosphere.](results/branches.png)](https://seership.github.io/Prominence3D/?lang=en&az=335&el=17#field)
+## Three-view reconstruction (7 March 2023)
 
-The orange branch reaches about **140,000 km** above the photosphere and the blue branch reaches **133,000 km**. Together they account for **79.6% of the modeled emission**. These estimates come from the voxel field before mesh simplification. Several spatial distributions can produce similar images from just three viewpoints.
+SDO/AIA, STEREO-A/EUVI and Solar Orbiter/EUI observed the eruption from three directions at 304 Å. The reconstruction fits the brightening across near-simultaneous exposures around 20:25 UTC.
 
-[Isolate the blue mesh](https://seership.github.io/Prominence3D/?lang=en&mode=mesh&b=2&az=24&el=17#field) · [Explore projected emission](https://seership.github.io/Prominence3D/?lang=en&mode=flux&az=335#field)
+The orange branch reaches 139.95 Mm (about 140,000 km) above the photosphere and the blue branch reaches 132.97 Mm (about 133,000 km). They account for 57.8% and 21.8% of the modeled emission, respectively (79.6% combined). Heights and emission fractions are computed from the voxel field before mesh simplification.
 
-### 70 minutes above the solar limb
+Three viewing directions do not uniquely determine the 3D emission distribution; different spatial structures can produce similar projected images.
 
-[![Five SDO/AIA observations from 19:45 to 20:55 UTC. The center image is the reference exposure for the reconstruction.](results/evolution.png)](https://seership.github.io/Prominence3D/?lang=en#evolution)
+### SDO/AIA time series
 
-Follow the upper-right edge of the Sun. Bright strands appear at 20:15 UTC. At 20:25 the two branches become visible. Ten minutes later the top spreads out, with a slender arc still connecting it to the disk. [Step through all 118 observations](https://seership.github.io/Prominence3D/?lang=en#evolution). The 3D fit uses only the near-simultaneous views around 20:25.
+[![SDO/AIA 304 Å observations at 19:45, 20:15, 20:25, 20:35 and 20:55 UTC on 7 March 2023. The center image is the reference exposure for the 3D reconstruction.](results/evolution.png)](https://seership.github.io/Prominence3D/?lang=en#evolution)
 
-## One north arc, two emitting regions
+Bright strands appear above the upper-right limb at 20:15 UTC, and both branches are visible by 20:25. By 20:35 the upper prominence spreads outward while a thin arc on the right remains connected to the disk. The [70-minute time series](https://seership.github.io/Prominence3D/?lang=en#evolution) includes all 118 frames for continuous playback or frame-by-frame inspection. The 3D fit uses only the near-simultaneous exposures around 20:25.
 
-On 23 September 2022, SDO and Solar Orbiter viewed another eruption from directions **165.8° apart**. In the left panel, the orange region hides most of the blue one. A 90° turn reveals a gap between them.
+## North arc (23 September 2022)
 
-[![Two views of the north arc alongside observed and reprojected brightening for AIA and EUI.](results/north-arc.png)](https://seership.github.io/Prominence3D/?lang=en#north-arc)
+SDO and Solar Orbiter observed this eruption from directions 165.8° apart. In the left view, the orange region obscures most of the blue region; rotating the model by 90° shows the gap between them.
 
-These two regions account for **90.0%** of the modeled emission. Both cameras contributed to the fit. Normalized root mean square error (NRMSE) on held-out target pixels was **0.275 for AIA** and **0.290 for EUI**. [Rotate the arc and enlarge the comparisons](https://seership.github.io/Prominence3D/?lang=en#north-arc).
+[![Two views of the reconstructed north arc separated by 90°, alongside observed and reprojected brightening for SDO/AIA and Solar Orbiter/EUI.](results/north-arc.png)](https://seership.github.io/Prominence3D/?lang=en#north-arc)
 
-## A prediction for a withheld spacecraft
+The two regions account for 90.0% of the modeled emission. Both cameras contributed to the fit, with held-out target-pixel NRMSE of 0.275 for AIA and 0.290 for EUI. [Rotate the north arc and enlarge the observation comparisons](https://seership.github.io/Prominence3D/?lang=en#north-arc).
 
-For a separate test of the March 2023 eruption, we trained on AIA and EUI alone. We kept STEREO-A/EUVI out of the support, intensity calibration, training and checkpoint selection, then projected the field into the EUVI camera.
+## Held-out EUVI validation
 
-[![EUVI observation and prediction for seed 304, followed by geometry and 90% emission masks. Green marks overlap, red marks extra pixels and blue marks misses.](results/euvi.png)](https://seership.github.io/Prominence3D/?lang=en&seed=304&level=90&compare=error&layout=split#holdout)
+In a separate two-view experiment on the 7 March 2023 eruption, we trained on AIA and EUI alone. STEREO-A/EUVI was excluded from support construction, intensity calibration, training and checkpoint selection, and used only to evaluate the final projection.
 
-**The red area shrinks on the right, while the blue gap grows at the bottom.** At the 90% emission cutoff, the best of five runs (seed 304) produced **173 fewer false positives** and **35 more misses** than the geometric baseline. Intersection over union (IoU) rose from 0.4889 to **0.5344**, a gain of **4.55 percentage points**.
+[![EUVI observation, two-view prediction, geometric baseline and 90% emission core for seed 304. Green marks overlap, red marks false positives and blue marks misses.](results/euvi.png)](https://seership.github.io/Prominence3D/?lang=en&seed=304&level=90&compare=error&layout=split#holdout)
 
-Across all five runs, the mean off-limb **ROC AUC was 0.8921**, with a range of 0.8920–0.8922. The fixed geometric support accounts for most of the stability in full off-limb AUC. The predicted boundary varied with the seed. Mean IoU at 90% was **0.4776 ± 0.0385**. Two runs exceeded the geometric baseline.
+At the 90% cumulative emission cutoff, seed 304 achieved the highest intersection over union (IoU) among the five runs. Relative to the geometric baseline, false positives shrink on the right while misses grow at the bottom: 173 fewer false positives and 35 more misses, raising IoU from 0.4889 to 0.5344 (+4.55 percentage points).
 
-[Slide between observation and prediction](https://seership.github.io/Prominence3D/?lang=en&seed=304&layout=split#holdout) · [Inspect all five seeds](https://seership.github.io/Prominence3D/?lang=en#validation)
+Across all five runs, mean off-limb ROC AUC was 0.8921 (range 0.8920–0.8922). Because all runs share the same geometric support, full-crop off-limb AUC varies little, whereas the predicted boundary is more sensitive to initialization: mean IoU at 90% was 0.4776 ± 0.0385, with two of five runs exceeding the geometric baseline.
 
-### How many misses does a wider contour recover?
+[Slide between observation and prediction](https://seership.github.io/Prominence3D/?lang=en&seed=304&layout=split#holdout) · [Inspect all five runs](https://seership.github.io/Prominence3D/?lang=en#validation)
 
-The EUVI image contains 779 target pixels. Across five fits, raising the cumulative emission cutoff from 85% to 95% recovered **48.6** target pixels per run on average and added **61.6** false positives.
+### Emission thresholds and silhouette errors
+
+The EUVI frame contains 779 target pixels. Raising the cumulative emission cutoff from 85% to 95% reduced the mean number of misses by 48.6 pixels per run and added 61.6 false positives.
 
 | Emission cutoff | Mean false positives | Mean misses | Mean IoU ± sample SD | Runs above geometric IoU |
 | ---: | ---: | ---: | ---: | ---: |
@@ -60,24 +63,46 @@ The EUVI image contains 779 target pixels. Across five fits, raising the cumulat
 | 90% | 256.8 | 283.6 | 0.4776 ± 0.0385 | 2/5 |
 | 95% | 291.6 | 254.0 | 0.4899 ± 0.0258 | 2/5 |
 
-At 95%, mean IoU exceeded the geometric baseline (0.4889) by about 0.1 percentage points. Only two of the five fits beat that baseline. All five used the same eruption, so the study cannot establish a preferred cutoff for other events.
+At 95%, mean IoU exceeded the geometric baseline (0.4889) by about 0.1 percentage points, and only two of five runs beat that baseline. All five runs used the same eruption, so these results do not establish a preferred cutoff for other events.
 
 [Download per-run counts and scores (CSV)](https://raw.githubusercontent.com/seership/Prominence3D/main/results/thresholds.csv) · [Calculation](heliofield/stability.py)
 
-### What the third view actually tests: geometry controls and internal brightness
+### Geometric controls and internal brightness ranking
 
-Comparing the archived two-view fit (seed 304, step 800) against **zero-training geometric controls** separates how much of the held-out EUVI agreement comes from geometry versus intensity fitting:
+The comparisons below evaluate the archived two-view fit (seed 304, step 800); the retrained model shown above uses the same seed selected at step 900.
 
-[![Left: EUVI silhouette IoU across support padding widths (G0–G3) and emission cores (N85–N95). Middle and right: predicted vs observed EUVI fractional brightness ranks on the 617 accessible target pixels for uniform path length and the learned neural field.](results/controls.png)](https://seership.github.io/Prominence3D/?lang=en#controls)
+The AIA and EUI target masks define the geometric support. Padding the training masks by 0 to 3 pixels yields projected masks G0–G3; N85, N90 and N95 are the model's emission cores at the three cumulative cutoffs.
 
-- **Why full-crop ROC AUC barely varies**: Among 41,796 off-limb pixels (779 target, 41,017 non-target), the projected two-view support $U = G_3$ covers 617 target and 483 background pixels. Only **0.93%** ($298{,}011 / 31{,}952{,}243$) of all positive–negative pairs have both rays inside $U$; the remaining **99.07%** are fixed by the shared geometric zero set, giving the exact identity $A_{\text{all}} = 0.885469 + 0.009327\,A_U$. Even opposite internal orderings shift full-crop AUC by less than 0.01.
-- **Mask separation vs. brightness ordering reverse**: Restricting binary target classification to $U$ (1,100 pixels), a **uniform-emission path-length control $L$** (chord length through $S_3$, no intensity fitting) outperforms the learned field (inside-$U$ AUC **0.785** vs. **0.725**; inside-$U$ AP **0.843** vs. **0.713**). For **observed brightening order**, the comparison flips: on the **617 accessible target pixels** ($H = U \cap T$, holding both geometric reach and target membership fixed), Spearman's $\rho$ rises from **0.283** for $L$ to **0.659** for the neural field $B$ (and **0.658** under exact piecewise-constant voxel integration $B^{\text{grid}}$, $|\Delta\rho| < 0.001$).
-- **Silhouette IoU depends on pre-optimization padding**: The 90% core (`N90`, IoU **0.5226**) improves over the 3-pixel padded support (`G3`, **0.4889**) by 3.37 percentage points, yet sits slightly below the **unpadded geometric intersection** (`G0`, IoU **0.5249**); at nearly matched area, `N90` (870 px) vs. `G1` (863 px) is 0.5226 vs. 0.5176. Translating the EUVI target polygon over $[-2, 2]^2$ pixels (25 placements matching the ~6.3 Mm motion scale over the 22.16 s exposure span), `N90` beats `G3` in 19/25 placements but beats `G0` in only 6/25.
+[![Left: EUVI silhouette IoU for G0–G3 and N85–N95. Center and right: predicted vs observed EUVI brightness ranks on the 617 accessible target pixels for uniform path length and the neural field.](results/controls.png)](https://seership.github.io/Prominence3D/?lang=en#controls)
 
-In this snapshot, the clearest evidence added by intensity fitting is **ordering brightness within the accessible prominence**, not the ~0.89 off-limb AUC.
+#### Support padding and silhouette IoU
+
+N90 reaches an IoU of 0.5226, 3.37 percentage points above the 3-pixel padded training support G3 (0.4889) and slightly below the unpadded geometric intersection G0 (0.5249). At comparable projected areas, G1 (863 px) and N90 (870 px) score 0.5176 and 0.5226.
+
+The maximum separation between the three exposures after light-travel correction is 22.16 s, corresponding to roughly 6.3 Mm of motion. Translating the EUVI target polygon over all 25 integer offsets in $[-2, 2]^2$ pixels, N90 exceeds G3 in 19/25 placements and G0 in 6/25.
+
+#### Off-limb ROC AUC decomposition
+
+Among 41,796 off-limb pixels (779 target, 41,017 background), the projected two-view support $U = G_3$ covers 617 target pixels and 483 background pixels.
+
+Only 0.93% of all positive–negative pairs ($298{,}011 / 31{,}952{,}243$) have both pixels inside $U$. Every scoring method assigns zero outside $U$, so the shared geometric support fixes the remaining 99.07% of pairs. Writing $A_U$ for the AUC inside $U$ and $A_{\mathrm{all}}$ for the full off-limb AUC, to six decimal places
+
+$$
+A_{\mathrm{all}} \approx 0.885469 + 0.009327\,A_U.
+$$
+
+Even inverting the internal ranking completely changes off-limb ROC AUC by less than 0.01.
+
+#### Internal brightness ranking
+
+The uniform-emission control $L$ assumes constant emissivity throughout the support and predicts brightness directly from the path length through $S_3$, without training.
+
+For binary target classification inside $U$ (1,100 pixels), $L$ achieves an AUC of 0.785 and average precision (AP) of 0.843, above the neural field $B$ at 0.725 and 0.713. Restricting evaluation to the 617 accessible target pixels ($H = U \cap T$, fixing both geometric reach and target membership), Spearman's $\rho$ with observed EUVI brightening rises from 0.283 for $L$ to 0.659 for $B$. Replacing 128-sample ray marching with exact piecewise-constant voxel integration $B^{\mathrm{grid}}$ gives $\rho = 0.658$ ($|\Delta\rho| < 0.001$).
+
+In this held-out EUVI test, intensity fitting mainly improves brightness ranking within the accessible part of the prominence, whereas the ~0.89 off-limb ROC AUC is largely determined by the geometric support.
 
 <details>
-<summary><strong>Padding widths (G0–G3), uniform path-length control and brightness ranks</strong></summary>
+<summary>Padding widths (G0–G3), uniform path-length control and brightness ranks</summary>
 
 | Mask | Voxels | Area | Hits | Precision | Recall | IoU |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -100,7 +125,7 @@ Full counts and shift perturbation bounds are recorded in [results/controls.json
 </details>
 
 <details>
-<summary><strong>Five runs, three thresholds and pixel counts</strong></summary>
+<summary>Five runs, three thresholds and pixel counts</summary>
 
 | Seed | Selected step | IoU · 85% | IoU · 90% | IoU · 95% | ROC AUC |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -118,12 +143,12 @@ Full counts and shift perturbation bounds are recorded in [results/controls.json
 | 90% | 582 | 310 | 197 | 0.5344 |
 | 95% | 597 | 374 | 182 | 0.5178 |
 
-The five fits share the same observations, geometric support, split and budget of 1,600 optimization steps. Percentages refer to cumulative emission before component filtering. IoU uses the full valid detector area. ROC AUC compares 779 target pixels with 41,017 off-limb negatives. The sample standard deviation measures training variability on one eruption. Transfer to other eruptions remains untested.
+The five fits share the same observations, geometric support, split and budget of 1,600 optimization steps. Percentages refer to cumulative emission before component filtering. IoU uses the full valid detector area; ROC AUC compares 779 target pixels with 41,017 other off-limb pixels. The sample standard deviation measures training variability on one eruption, and transfer to other eruptions remains untested.
 
 </details>
 
 <details>
-<summary><strong>Retraining and independent evaluation of the archived model</strong></summary>
+<summary>Retraining and independent evaluation of the archived model</summary>
 
 | Metric | Retrained (seed 304) | Archived |
 | --- | ---: | ---: |
@@ -133,13 +158,13 @@ The five fits share the same observations, geometric support, split and budget o
 | Three views, EUVI validation NRMSE (150 pixels) | 0.3751 | 0.3821 |
 | Three views, EUI validation NRMSE (167 pixels) | 0.3616 | 0.3499 |
 
-Three-view validation uses staggered 4 × 4 detector blocks. The two branches shown above come from the archived three-view model. Independent evaluation recomputes the projections ray by ray. Retraining starts from random weights.
+Three-view validation uses staggered 4 × 4 detector blocks. The two branches in the top figure come from the archived three-view model. Independent evaluation recomputes each projection ray by ray from the archived model; retraining starts from random weights.
 
 </details>
 
-## Inspect and verify locally
+## Local viewing and verification
 
-Download the repository and open [docs/index.html](docs/index.html) offline. Python 3.11+ and the standard library are enough to check the [training record](results/retraining.json), [archived metrics](results/metrics.json), [geometry controls and AUC decomposition](results/controls.json) and [five-run study](results/seeds.json).
+Download the repository and open [docs/index.html](docs/index.html) to use the viewer offline. Python 3.11+ and the standard library are sufficient to verify the [training record](results/retraining.json), [archived metrics](results/metrics.json), [geometric controls and AUC decomposition](results/controls.json) and [five-run study](results/seeds.json).
 
 ```bash
 python -m heliofield.audit
@@ -150,7 +175,7 @@ python -m heliofield.stability --csv
 ```
 
 <details>
-<summary><strong>Install dependencies, run tests and explore the code</strong></summary>
+<summary>Install dependencies, run tests and explore the code</summary>
 
 ```bash
 python -m pip install .
