@@ -1,6 +1,7 @@
 """Check the published study and the mapping from scores to public visuals."""
 
 import copy
+import csv
 import json
 from pathlib import Path
 import unittest
@@ -9,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 from heliofield.display import project
-from heliofield.stability import LEVELS, load_runs, summarize
+from heliofield.stability import LEVELS, load_runs, summarize, threshold_csv
 from tools.build_explorer import javascript
 
 
@@ -19,6 +20,19 @@ ROOT = Path(__file__).resolve().parents[1]
 class StudyTests(unittest.TestCase):
     def setUp(self):
         self.runs, self.stats = load_runs(ROOT / "results")
+
+    def test_published_thresholds(self):
+        table = threshold_csv(self.runs)
+        self.assertEqual((ROOT / "results/thresholds.csv").read_text(encoding="utf-8"), table)
+        rows = list(csv.DictReader(table.splitlines()))
+        self.assertEqual(len(rows), 15)
+        for level, wins, fp, fn in [("85", 1, 1150, 1513), ("90", 2, 1284, 1418),
+                                    ("95", 2, 1458, 1270)]:
+            group = [r for r in rows if r["cutoff_percent"] == level]
+            self.assertEqual(len(group), 5)
+            self.assertEqual(sum(float(r["iou_delta_pp"]) > 0 for r in group), wins)
+            self.assertEqual(sum(int(r["fp"]) for r in group), fp)
+            self.assertEqual(sum(int(r["fn"]) for r in group), fn)
 
     def test_identical_protocol(self):
         self.assertEqual(len(self.runs), 5)

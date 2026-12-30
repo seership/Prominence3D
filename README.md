@@ -6,6 +6,7 @@
   <a href="https://seership.github.io/Prominence3D/?lang=zh#evolution">播放 70 分钟喷发</a> ·
   <a href="https://seership.github.io/Prominence3D/?lang=zh#north-arc">查看北弧</a> ·
   <a href="https://seership.github.io/Prominence3D/?lang=zh#validation">实验验证</a> ·
+  <a href="https://github.com/seership/Prominence3D/archive/refs/heads/main.zip">下载公开版 ZIP</a> ·
   <a href="README.en.md">English</a>
 </p>
 
@@ -45,9 +46,23 @@
 
 **右侧红色区域缩小了，底部蓝色缺口却变大了。** 在 90% 累计发射量下，表现最好的一次训练（种子 304）比几何基线少误报 **173** 个像素，多漏检 **35** 个像素。轮廓交并比（IoU）从 0.4889 提高到 **0.5344**，提升 **4.55 个百分点**。
 
-五次训练的日面外 **ROC AUC 均值为 0.8921**，各次结果落在 0.8920–0.8922 之间。模型对亮度的排序很稳定，轮廓边界对随机种子更敏感。90% 档的平均 IoU 为 **0.4776 ± 0.0385**，五次中有两次超过几何基线。
+五次训练的日面外 **ROC AUC 均值为 0.8921**，各次结果落在 0.8920–0.8922 之间。全图 AUC 的波动很小，主要因为几何支撑域固定。轮廓边界对随机种子更敏感。90% 档的平均 IoU 为 **0.4776 ± 0.0385**，五次中有两次超过几何基线。
 
 [拖动对比观测与预测](https://seership.github.io/Prominence3D/?lang=zh&seed=304&layout=split#holdout) · [逐次检查五个随机种子](https://seership.github.io/Prominence3D/?lang=zh#validation)
+
+### 轮廓扩大后，能找回多少漏检？
+
+同一帧 EUVI 图像中有 779 个目标像素。把累计发射量从 85% 提高到 95%，五次训练平均每次少漏检 **48.6** 个像素，同时多误报 **61.6** 个像素。
+
+| 累计发射量 | 平均误报 | 平均漏检 | IoU 均值 ± 样本标准差 | IoU 高于几何基线 |
+| ---: | ---: | ---: | ---: | ---: |
+| 85% | 230.0 | 302.6 | 0.4712 ± 0.0391 | 1/5 |
+| 90% | 256.8 | 283.6 | 0.4776 ± 0.0385 | 2/5 |
+| 95% | 291.6 | 254.0 | 0.4899 ± 0.0258 | 2/5 |
+
+95% 档的平均 IoU 比几何基线（0.4889）高约 0.1 个百分点，但只有两次训练超过基线。五次训练用的是同一次喷发，无法据此为其他事件选定阈值。
+
+[下载五次训练的逐项数据（CSV）](https://raw.githubusercontent.com/seership/Prominence3D/main/results/thresholds.csv) · [查看计算代码](heliofield/stability.py)
 
 ### 几何对照与内部亮度检验：第三视角究竟检验了什么？
 
@@ -131,6 +146,7 @@ python -m heliofield.audit
 python -m heliofield.audit results/metrics.json
 python -m heliofield.controls
 python -m heliofield.stability
+python -m heliofield.stability --csv
 ```
 
 <details>

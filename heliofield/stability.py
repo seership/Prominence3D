@@ -1,6 +1,8 @@
 """Run or audit the paired-view sensitivity study, without saving fitted weights."""
 
 import argparse
+import csv
+import io
 import json
 import math
 import statistics
@@ -86,10 +88,28 @@ def load_runs(root=Path("results")):
     return runs, stats
 
 
+def threshold_csv(runs):
+    """Return one row per seed and cutoff, with support as the common reference."""
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(["seed", "step", "cutoff_percent", "tp", "fp", "fn", "iou",
+                     "support_iou", "iou_delta_pp"])
+    for run in runs:
+        baseline = run["silhouettes"]["support"]["iou"]
+        for level in LEVELS[1:]:
+            row = run["silhouettes"][level]
+            writer.writerow([run["seed"], run["step"], level, row["tp"], row["fp"],
+                             row["fn"], f"{row['iou']:.8f}", f"{baseline:.8f}",
+                             f"{100 * (row['iou'] - baseline):.6f}"])
+    return stream.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--train", type=Path, metavar="DIR",
-                        help="fit on prepared private observations and print JSON")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--csv", action="store_true", help="print per-run threshold scores")
+    mode.add_argument("--train", type=Path, metavar="DIR",
+                      help="fit on prepared private observations and print JSON")
     args = parser.parse_args()
     if args.train is not None:
         runs = list(train_runs(args.train))
@@ -98,6 +118,9 @@ def main():
                           "runs": runs}, indent=2, allow_nan=False))
         return
     runs, stats = load_runs()
+    if args.csv:
+        print(threshold_csv(runs), end="")
+        return
     print("Same eruption, five training seeds. Sample SD measures run-to-run spread.")
     print("Seed    Step    IoU@85   IoU@90   IoU@95   ROC AUC")
     for row in runs:

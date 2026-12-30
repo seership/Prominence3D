@@ -6,6 +6,7 @@
   <a href="https://seership.github.io/Prominence3D/?lang=en#evolution">Watch the eruption</a> ·
   <a href="https://seership.github.io/Prominence3D/?lang=en#north-arc">North arc</a> ·
   <a href="https://seership.github.io/Prominence3D/?lang=en#validation">Validation</a> ·
+  <a href="https://github.com/seership/Prominence3D/archive/refs/heads/main.zip">Download public ZIP</a> ·
   <a href="README.md">中文</a>
 </p>
 
@@ -45,9 +46,23 @@ For a separate test of the March 2023 eruption, we trained on AIA and EUI alone.
 
 **The red area shrinks on the right, while the blue gap grows at the bottom.** At the 90% emission cutoff, the best of five runs (seed 304) produced **173 fewer false positives** and **35 more misses** than the geometric baseline. Intersection over union (IoU) rose from 0.4889 to **0.5344**, a gain of **4.55 percentage points**.
 
-Across all five runs, the mean off-limb **ROC AUC was 0.8921**, with a range of 0.8920–0.8922. Brightness ranking remained stable while the predicted boundary varied with the seed. Mean IoU at 90% was **0.4776 ± 0.0385**. Two runs exceeded the geometric baseline.
+Across all five runs, the mean off-limb **ROC AUC was 0.8921**, with a range of 0.8920–0.8922. The fixed geometric support accounts for most of the stability in full off-limb AUC. The predicted boundary varied with the seed. Mean IoU at 90% was **0.4776 ± 0.0385**. Two runs exceeded the geometric baseline.
 
 [Slide between observation and prediction](https://seership.github.io/Prominence3D/?lang=en&seed=304&layout=split#holdout) · [Inspect all five seeds](https://seership.github.io/Prominence3D/?lang=en#validation)
+
+### How many misses does a wider contour recover?
+
+The EUVI image contains 779 target pixels. Across five fits, raising the cumulative emission cutoff from 85% to 95% recovered **48.6** target pixels per run on average and added **61.6** false positives.
+
+| Emission cutoff | Mean false positives | Mean misses | Mean IoU ± sample SD | Runs above geometric IoU |
+| ---: | ---: | ---: | ---: | ---: |
+| 85% | 230.0 | 302.6 | 0.4712 ± 0.0391 | 1/5 |
+| 90% | 256.8 | 283.6 | 0.4776 ± 0.0385 | 2/5 |
+| 95% | 291.6 | 254.0 | 0.4899 ± 0.0258 | 2/5 |
+
+At 95%, mean IoU exceeded the geometric baseline (0.4889) by about 0.1 percentage points. Only two of the five fits beat that baseline. All five used the same eruption, so the study cannot establish a preferred cutoff for other events.
+
+[Download per-run counts and scores (CSV)](https://raw.githubusercontent.com/seership/Prominence3D/main/results/thresholds.csv) · [Calculation](heliofield/stability.py)
 
 ### What the third view actually tests: geometry controls and internal brightness
 
@@ -131,6 +146,7 @@ python -m heliofield.audit
 python -m heliofield.audit results/metrics.json
 python -m heliofield.controls
 python -m heliofield.stability
+python -m heliofield.stability --csv
 ```
 
 <details>
